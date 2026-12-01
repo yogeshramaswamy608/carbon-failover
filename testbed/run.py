@@ -72,7 +72,12 @@ spec:
 def cluster(name: str) -> None:
     sh(f"kind delete cluster --name {name}", check=False)
     sh(f"kind create cluster --name {name} --wait 120s")
-    sh(f"kind load docker-image {ECHO} --name {name}")
+    # Docker 29 stores images with all platforms; save one platform and load the archive,
+    # since "kind load docker-image" fails there on a missing platform digest (Dec 1, 2026)
+    tar = "/tmp/echo-image.tar"
+    if not os.path.exists(tar):
+        sh(f"docker save --platform linux/amd64 -o {tar} {ECHO}")
+    sh(f"kind load image-archive {tar} --name {name}")
 
 
 def netem(node: str, envoy_ip_peer: str, ms: int) -> None:
