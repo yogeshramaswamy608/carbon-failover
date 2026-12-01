@@ -112,6 +112,12 @@ def one(dest: str, headroom: str, rep: int) -> dict:
     home_ip, dest_ip = ip("home-control-plane"), ip(f"{dest}-control-plane")
     envoy(home_ip, dest_ip)
     netem(f"{dest}-control-plane", dest_ip, DELAY[dest])
+    if os.environ.get("TESTBED_DEBUG"):  # diagnostic only: what Envoy and the runner see of the home cluster
+        time.sleep(8)
+        print("DEBUG home", home_ip, "dest", dest_ip, flush=True)
+        print(sh(f"curl -s -m 3 -w ' code=%{{http_code}}' http://{home_ip}:30080/", check=False), flush=True)
+        print(sh("curl -s http://127.0.0.1:9901/clusters | grep -E 'health_flags|cx_connect_fail|rq_error'", check=False), flush=True)
+        print(sh(f"kubectl --context kind-home get pods,svc -o wide", check=False), flush=True)
     log, health, stop = [], [], threading.Event()
 
     def req() -> None:

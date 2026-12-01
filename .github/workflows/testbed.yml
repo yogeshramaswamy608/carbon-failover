@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       repeats: {description: "repeats per cell", default: "1"}
+      debug: {description: "print diagnostics (1) or not (empty)", default: ""}
   push:
     branches: ["data-prep"]
     paths: ["testbed/**", ".github/workflows/testbed.yml"]
@@ -23,6 +24,7 @@ jobs:
           chmod +x kind && sudo mv kind /usr/local/bin/kind && kind version
       - name: Test bed
         run: python3 testbed/run.py "${{ github.event.inputs.repeats || '1' }}" testbed_results.json
+        env: {TESTBED_DEBUG: "${{ github.event.inputs.debug }}"}
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: testbed_results, path: testbed_results.json}
