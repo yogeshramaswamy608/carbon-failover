@@ -93,34 +93,41 @@ def window(r: dict) -> tuple[datetime | None, datetime | None]:
     return s, e
 
 
+def _linked(a: dict, b: dict) -> bool:
+    """Codebook section 6: one provider, both scoped, windows overlap, and a shared region or both global."""
+    if a["provider"] != b["provider"] or not a["scope"] or not b["scope"]:
+        return False
+    s, e = window(a)
+    qs, qe = window(b)
+    if not (s and e and qs and qe) or not (s < qe and qs < e):
+        return False
+    share = set(_regions(a["regions"])) & set(_regions(b["regions"]))
+    return bool(share) or (a["scope"] == "global" and b["scope"] == "global")
+
+
 def build_events(rows: list[dict]) -> tuple[list[dict], list[dict]]:
     """Merge reports of one provider whose windows overlap and whose region sets share a region,
-    or that are both global (codebook section 6), transitively, in corpus row order."""
+    or that are both global (codebook section 6), transitively: two reports are one event when a
+    chain of such links joins them. The groups do not depend on the row order (deviation 4)."""
     order = {r["corpus_no"]: i for i, r in enumerate(rows)}
-    groups: list[list[dict]] = []
-    for r in rows:
-        if not r["scope"]:
-            groups.append([r])
-            continue
-        s, e = window(r)
-        hit = None
-        for g in groups:
-            if g[0]["provider"] != r["provider"] or not g[0]["scope"]:
-                continue
-            for q in g:
-                qs, qe = window(q)
-                if not (s and e and qs and qe) or not (s < qe and qs < e):
-                    continue
-                share = set(_regions(r["regions"])) & set(_regions(q["regions"]))
-                if share or (r["scope"] == "global" and q["scope"] == "global"):
-                    hit = g
-                    break
-            if hit:
-                break
-        if hit:
-            hit.append(r)
-        else:
-            groups.append([r])
+    parent = list(range(len(rows)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i in range(len(rows)):
+        for j in range(i + 1, len(rows)):
+            if _linked(rows[i], rows[j]):
+                a, b = find(i), find(j)
+                if a != b:
+                    parent[max(a, b)] = min(a, b)
+    by_root: dict[int, list[dict]] = {}
+    for i, r in enumerate(rows):
+        by_root.setdefault(find(i), []).append(r)
+    groups = list(by_root.values())
     events, merges = [], []
     for k, g in enumerate(sorted(groups, key=lambda g: min(order[x["corpus_no"]] for x in g)), 1):
         g = sorted(g, key=lambda x: order[x["corpus_no"]])

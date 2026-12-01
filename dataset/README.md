@@ -13,7 +13,7 @@ Built on Mon Nov 16, 2026 from version 1.0.0 of the companion corpus (10.5281/ze
 | `region_table.csv` | The 58 general-purpose regions of the three providers in the United States and Europe: location from the provider's documentation, general-availability date with the page read, grid zone with its source. |
 | `ci_hourly.csv.gz` | Hourly production-based carbon intensity per grid zone, gCO2eq/kWh, each hour labelled by its start in UTC; no hour filled. |
 | `latency_check_azure.csv` | The latency model of section 3.3 against Microsoft's published Azure round-trip table (P50, 30 days to Jul 30, 2026). |
-| `author_sample.csv` | The 30 reports of the author's blind check, drawn by the "author-sample" stream. |
+| `author_sample.csv` | The 30 reports of the author's blind check, drawn by the "author-sample" stream; `src/cfo/author_sample.py` rebuilds both samples from `coded.csv`. |
 | `author_check_2.csv` | The author's second check of Thu Nov 19, 2026: his scope and end beside the coded values for the 28 fresh reports, and agreement per field. |
 | `author_sample_2.csv` | The fresh sample of 28 reports for the author's second check (section 3.1), drawn Thu Nov 19, 2026 by the same stream. |
 | `recode_v2_changes.csv` | Every row whose scope, end or end basis changed in the recode under codebook version 2. |
@@ -26,6 +26,7 @@ Readings recorded here, for review:
 - Azure West US is left out: no public source names its data-centre place, so its grid zone is not established.
 - Azure West Central US takes WACM before 2026-04-01T00:00Z and BHBA from then, as EIA-930 retired WACM and activated BHBA (Black Hills Energy) that day.
 - Coordinates: AWS from its own regions page; Azure and Google Cloud from the place the provider names (or the data-centre place for a state-only name), approximate and ASSUMED. Against Microsoft's table, the model's median absolute error is 6.3 ms, and it runs low.
+- `author_saved_utc` in the author's check files is the time a code was entered on the page, not the time the report was read.
 - Great Britain 2018: the NESO API holds 5,517 hours of that year; the missing hours are not filled.
 
 Sources and licenses: EIA-930 (public domain, U.S. Energy Information Administration); NESO Carbon Intensity API generation mix (CC BY 4.0, National Energy System Operator); Energy-Charts public power (CC BY 4.0, Fraunhofer ISE). The files here are CC BY 4.0.

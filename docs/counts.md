@@ -1,6 +1,29 @@
 # Counts
 
-Section 8 of the preregistration fixes the number of events in the primary analysis after data preparation and before any policy run. Data preparation ends with the author's blind check of section 3.1, which can lead to one codebook revision and a recode. So the counts below are the state before that check. They are fixed, with their date, once the check is done, and no policy has been run.
+Section 8 of the preregistration fixes the number of events in the primary analysis after data preparation and before any policy run. Data preparation ends with the author's blind check of section 3.1, which can lead to one codebook revision and a recode. The count was fixed on Tue Dec 1, 2026, in the first section below; no policy had been run.
+
+## The fixed count, Tue Dec 1, 2026
+
+The count of the primary analysis is fixed here, before any policy run: 86 events and 252 event-home instances (Google Cloud 52 events and 155 instances, Azure 34 and 97, AWS 0). It rests on codebook version 2 with the author's codes standing, and on the transitive merge of `docs/deviations.md`, deviation 4. Report 79 keeps its version 1 codes; P9 stays uncoded.
+
+86 is 30 or more, so the tests of section 8 apply and the study goes on to a paper.
+
+Events: 257 (9 merges). Event-home instances: 1,778.
+
+| Rule | Text | Instances excluded | Events excluded |
+|---|---|---|---|
+| 1 | region named | 0 | 65 |
+| 2 | regional or multi-region scope | 1268 | 58 |
+| 3 | lasted 30 minutes or more | 28 | 16 |
+| 4 | start to the hour, or day with duration | 0 | 0 |
+| 5 | home in the region table | 218 | 28 |
+| 6 | two or more candidates | 1 | 1 |
+| 7 | hourly carbon for every candidate | 11 | 3 |
+| kept | meets all seven rules | 252 | 86 |
+
+All 18 AWS reports leave before the last rule: 14 at rule 3 (no stated end of customer impact), 2 at rule 5, 1 at rule 2 and 1 at rule 6. The 86 events by start year: 2021, 1; 2022, 20; 2023, 22; 2024, 23; 2025, 10; 2026, 10. Two sensitivity runs are registered beside the primary analysis (deviation 5).
+
+The sections below record the states before this one.
 
 ## The author's blind check, Thu Nov 19, 2026
 
