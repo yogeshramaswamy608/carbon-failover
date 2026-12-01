@@ -110,6 +110,12 @@ def one(dest: str, headroom: str, rep: int) -> dict:
     sh(f"kubectl --context kind-{dest} scale deploy/echo --replicas={2 if headroom == 'half' else 4}")
     sh(f"kubectl --context kind-{dest} rollout status deploy/echo --timeout=120s")
     home_ip, dest_ip = ip("home-control-plane"), ip(f"{dest}-control-plane")
+    for _ in range(120):  # guard: no cell starts until the home service answers (Dec 1, 2026)
+        if sh(f"curl -s -o /dev/null -m 2 -w '%{{http_code}}' http://{home_ip}:30080/", check=False) == "200":
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("home service not reachable on its node port")
     envoy(home_ip, dest_ip)
     netem(f"{dest}-control-plane", dest_ip, DELAY[dest])
     if os.environ.get("TESTBED_DEBUG"):  # diagnostic only: what Envoy and the runner see of the home cluster
