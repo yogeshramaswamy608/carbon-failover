@@ -29,3 +29,42 @@ Effect on the results: 95 of the 269 recoded rows changed (46 in scope, 34 in en
 The fresh sample, Thu Nov 19, 2026 (`dataset/author_check_2.csv`): scope 28 of 28, end 27 of 28, so no second revision is needed; the author's end for P3 stands.
 
 A diagnostic, not the registered test: on the author's own 30 reports, the version 2 coding gives his scope for 30 of 30 and his end, within 15 minutes, for 28 of 30. These are the reports the revision was written from, so the figure shows only that version 2 states his reading; the fresh sample is the test.
+
+## Deviation 4, Tue Dec 1, 2026: events merge transitively, whatever the row order
+
+What changed: `build_events` in `src/cfo/events.py` only. It joined a report to the first group it matched and stopped, so two groups that a later report bridges stayed apart, and the grouping depended on the row order (reversing the rows changed it). It now joins every pair of reports that the rule links and takes the connected groups, so one event is every report that a chain of links joins. The rule itself is unchanged: one provider, windows that overlap, and a shared region or both global (codebook section 6, preregistration section 3.1). The codebook and the preregistration are untouched. Two tests fail on the old code and pass on the new: the two real cases below, and the same rows in reverse order.
+
+Why: section 6 of the codebook and section 3.1 of the preregistration define one event by overlap and a shared region, which has one answer whatever the order of the rows. The first-match grouping did not give that answer for two incidents.
+
+Effect on the results, from `dataset/coded.csv` unchanged, before any policy run:
+
+| Count | Before | After |
+|---|---|---|
+| Events | 259 | 257 |
+| Merges | 10 | 9 |
+| Event-home instances | 1,800 | 1,778 |
+| Events kept | 87 | 86 |
+| Instances kept | 253 (Google Cloud 156, Azure 97) | 252 (Google Cloud 155, Azure 97) |
+
+| Rule | Instances excluded, before | After | Events excluded, before | After |
+|---|---|---|---|---|
+| 1 | 0 | 0 | 65 | 65 |
+| 2 | 1,289 | 1,268 | 59 | 58 |
+| 3 | 28 | 28 | 16 | 16 |
+| 4 | 0 | 0 | 0 | 0 |
+| 5 | 218 | 218 | 28 | 28 |
+| 6 | 1 | 1 | 1 | 1 |
+| 7 | 11 | 11 | 3 | 3 |
+
+Only two groups change. Reports 100, 103 and 104 become one event, which is kept; report 103 stood alone and was kept, and 100 and 104 were a kept event, so the kept count drops by one. Reports 172 to 176 become one event, which leaves at rule 2 before and after. No other event's outcome changes.
+
+## Deviation 5, Tue Dec 1, 2026: two sensitivity runs added before any outcome exists
+
+What changed: two sensitivity runs are added to section 8. Neither replaces a primary result; each is reported beside it.
+
+1. Long events: the primary analysis without the 11 of its 86 events whose window is over 24 hours. The longest is the merged event of reports 100, 103 and 104, about 319 hours across 31 regions (Oct 22 to Nov 5, 2024).
+2. Report 79: the primary analysis without its event (E078). Report 79 is among the 86 on its version 1 codes, because its Azure review was gone on the recode day (deviation 3).
+
+Why: a few very long events could carry much of a carbon or exposure total, and one event rests on codes that the version 2 recode could not check. Both are named before any policy has been run, so neither can be steered by a result.
+
+Effect on the results: none on the primary analysis. Two more rows in the results, whatever they show.

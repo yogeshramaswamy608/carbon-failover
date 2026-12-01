@@ -72,7 +72,12 @@ spec:
 def cluster(name: str) -> None:
     sh(f"kind delete cluster --name {name}", check=False)
     sh(f"kind create cluster --name {name} --wait 120s")
-    sh(f"kind load docker-image {ECHO} --name {name}")
+    # Docker 29 stores images with all platforms; save one platform and load the archive,
+    # since "kind load docker-image" fails there on a missing platform digest (Dec 1, 2026)
+    tar = "/tmp/echo-image.tar"
+    if not os.path.exists(tar):
+        sh(f"docker save --platform linux/amd64 -o {tar} {ECHO}")
+    sh(f"kind load image-archive {tar} --name {name}")
 
 
 def netem(node: str, envoy_ip_peer: str, ms: int) -> None:
@@ -105,8 +110,20 @@ def one(dest: str, headroom: str, rep: int) -> dict:
     sh(f"kubectl --context kind-{dest} scale deploy/echo --replicas={2 if headroom == 'half' else 4}")
     sh(f"kubectl --context kind-{dest} rollout status deploy/echo --timeout=120s")
     home_ip, dest_ip = ip("home-control-plane"), ip(f"{dest}-control-plane")
+    for _ in range(120):  # guard: no cell starts until the home service answers (Dec 1, 2026)
+        if sh(f"curl -s -o /dev/null -m 2 -w '%{{http_code}}' http://{home_ip}:30080/", check=False) == "200":
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("home service not reachable on its node port")
     envoy(home_ip, dest_ip)
     netem(f"{dest}-control-plane", dest_ip, DELAY[dest])
+    if os.environ.get("TESTBED_DEBUG"):  # diagnostic only: what Envoy and the runner see of the home cluster
+        time.sleep(8)
+        print("DEBUG home", home_ip, "dest", dest_ip, flush=True)
+        print(sh(f"curl -s -m 3 -w ' code=%{{http_code}}' http://{home_ip}:30080/", check=False), flush=True)
+        print(sh("curl -s http://127.0.0.1:9901/clusters | grep -E 'health_flags|cx_connect_fail|rq_error'", check=False), flush=True)
+        print(sh(f"kubectl --context kind-home get pods,svc -o wide", check=False), flush=True)
     log, health, stop = [], [], threading.Event()
 
     def req() -> None:
