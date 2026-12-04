@@ -1,6 +1,6 @@
 # Results, paper 2
 
-Run on Thu Dec 3, 2026 from commit ca619b3, every part from the same commit (`run_record_*.json` holds the configuration, the seeds and the SHA-256 of every input). The primary analysis holds 86 events and 252 event-home instances, the count fixed in `docs/counts.md` before any run. Every result is posted, whatever it shows.
+Run on Fri Dec 4, 2026 (UTC) from commit 9faec1e, every part from the same commit (`run_record_*.json` holds the configuration, the seeds and the SHA-256 of every input). The first run, on Thu Dec 3, 2026 from commit ca619b3, gave the same primary, grid and hour results byte for byte and the same 27 sensitivity rows; this run adds the forecast row of deviation 10. The primary analysis holds 86 events and 252 event-home instances, the count fixed in `docs/counts.md` before any run. Every result is posted, whatever it shows.
 
 ## Primary tests (section 8)
 
@@ -60,7 +60,7 @@ An event is within budget when none of its instances needed a second failover an
 
 No setting reaches 95 percent in any scenario. The nearest-region policy itself keeps 64 of 86 events (74.4 percent) free of a second failover in the primary scenario: the other events impair its first choice too, and no policy but the oracle sees other regions' impairment. The oracle reaches 95.3 percent.
 
-## Sensitivity runs (section 8, deviations 5 to 7)
+## Sensitivity runs (section 8, deviations 5 to 7 and 10)
 
 Primary scenario, each change alone. None replaces a primary result.
 
@@ -93,8 +93,11 @@ Primary scenario, each change alone. None replaces a primary result.
 | factors_standard | 86 | 48.7 | 34.5 | +1.3 | -0.6 |
 | factors_assumed_11 | 86 | 51.5 | 37.6 | +0.5 | -1.3 |
 | factors_assumed_820 | 86 | 47.8 | 33.5 | +0.9 | -0.9 |
+| neso_forecast | 86 | 48.7 | 34.5 | +1.3 | -0.6 |
 
 The factor runs use carbon tables rebuilt from the sources on 2026-12-04 (UTC) for the 13,171 hours the instances read (`ci_variant_check.json`). With the frozen factors, 13,147 of those hours equal the released table and 24 differ (largest 117.2 gCO2eq/kWh), all in European data of September and October 2026 that the source has revised since; the standard row is the baseline for the two factor rows. Restore and scale-up have no effect in the primary scenario (deviation 6); PUE scales every policy alike, so the shares do not move.
+
+The forecast run (`neso_forecast`, sections 3.2 and 5, deviation 10) gives a candidate in Great Britain NESO's published forecast for the hour of the decision; every other candidate keeps persistence. 103 of the 252 instances (38 of the 86 events) have such a candidate. The first choice differs from the persistence run in 0 instances for the lowest-carbon policy and 0 for the budget-bounded policy; a later choice differs in 13 and 13. Over the 732 hours read (0 missing), NESO's forecast averages 164.2 gCO2/kWh on NESO's own method, against 232.2 gCO2eq/kWh for this study's signal over the same hours (`neso_forecast_check.json`).
 
 ## Hour analysis (section 8)
 
@@ -102,4 +105,4 @@ Each of the 86 events replayed at every hourly start of its own year (723,687 re
 
 ## Files
 
-`primary.json`, `primary_instances.csv` (every policy on every instance in every scenario), `grid.json`, `sensitivity.json`, `hours.json`, `ci_standard.csv.gz`, `ci_assumed_11.csv.gz`, `ci_assumed_820.csv.gz`, `ci_variant_check.json`, and one `run_record_<part>.json` per part. Rebuild: `python -m cfo.run_sim results --part primary` (then `grid`, `hours`; `python -m cfo.ci_variant results data/eia` before `sensitivity`).
+`primary.json`, `primary_instances.csv` (every policy on every instance in every scenario), `grid.json`, `sensitivity.json`, `hours.json`, `ci_standard.csv.gz`, `ci_assumed_11.csv.gz`, `ci_assumed_820.csv.gz`, `ci_variant_check.json`, `neso_forecast.csv.gz` (hourly means of NESO's published forecast, CC BY 4.0, National Energy System Operator), `neso_forecast_check.json`, and one `run_record_<part>.json` per part. Rebuild: `python -m cfo.run_sim results --part primary` (then `grid`, `hours`; `python -m cfo.ci_variant results data/eia` and `python -m cfo.neso_forecast results` before `sensitivity`).

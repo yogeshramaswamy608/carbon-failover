@@ -1,0 +1,10 @@
+{
+ "built_utc": "2026-12-04T16:06:11+00:00",
+ "source": "NESO Carbon Intensity API, national endpoint /intensity/{from}/{to}, field intensity.forecast",
+ "hours_wanted": 732,
+ "hours_with_forecast": 732,
+ "hours_missing": [],
+ "forecast_mean_g_per_kwh": 164.2,
+ "study_signal_hours": 732,
+ "study_signal_mean_g_per_kwh": 232.2
+}
