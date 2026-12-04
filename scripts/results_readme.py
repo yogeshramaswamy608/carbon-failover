@@ -26,8 +26,12 @@ w = out.append
 prim = P["scenarios"]["primary"]
 w("# Results, paper 2")
 w("")
-w(f"Run on Thu Dec 3, 2026 from commit {REC['commit'][:7]}, every part from the same commit "
+from datetime import datetime
+RUN_DAY = datetime.fromisoformat(REC["utc"]).strftime("%a %b %-d, %Y")
+w(f"Run on {RUN_DAY} (UTC) from commit {REC['commit'][:7]}, every part from the same commit "
   "(`run_record_*.json` holds the configuration, the seeds and the SHA-256 of every input). "
+  "The first run, on Thu Dec 3, 2026 from commit ca619b3, gave the same primary, grid and hour results byte for byte "
+  "and the same 27 sensitivity rows; this run adds the forecast row of deviation 10. "
   f"The primary analysis holds {prim['events']} events and {prim['instances']} event-home instances, the count fixed in "
   "`docs/counts.md` before any run. Every result is posted, whatever it shows.")
 w("")
@@ -91,7 +95,7 @@ w(f"No setting reaches 95 percent in any scenario. The nearest-region policy its
   f"({pct(n_ok / len(ev))} percent) free of a second failover in the primary scenario: the other events impair its first "
   f"choice too, and no policy but the oracle sees other regions' impairment. The oracle reaches {pct(orc)} percent.")
 w("")
-w("## Sensitivity runs (section 8, deviations 5 to 7)")
+w("## Sensitivity runs (section 8, deviations 5 to 7 and 10)")
 w("")
 w("Primary scenario, each change alone. None replaces a primary result.")
 w("")
@@ -111,6 +115,19 @@ w(f"The factor runs use carbon tables rebuilt from the sources on {C["built_utc"
   "September and October 2026 that the source has revised since; the standard row is the baseline for the two factor rows. "
   "Restore and scale-up have no effect in the primary scenario (deviation 6); PUE scales every policy alike, so the shares do not move.")
 w("")
+N = S["runs"].get("neso_forecast", {})
+if "policies" in N:
+    NC = json.load(open(os.path.join(R, "neso_forecast_check.json")))
+    fc, pc = N["first_choice_differs_from_persistence"], N["path_differs_from_persistence"]
+    w(f"The forecast run (`neso_forecast`, sections 3.2 and 5, deviation 10) gives a candidate in Great Britain NESO's published "
+      f"forecast for the hour of the decision; every other candidate keeps persistence. {N['instances_with_a_gb_candidate']} of the "
+      f"{N['instances']} instances ({N['events_with_a_gb_candidate']} of the {N['events']} events) have such a candidate. "
+      f"The first choice differs from the persistence run in {fc['lowest_carbon']} instances for the lowest-carbon policy and "
+      f"{fc[BB]} for the budget-bounded policy; a later choice differs in {pc['lowest_carbon']} and {pc[BB]}. "
+      f"Over the {NC['hours_with_forecast']:,} hours read ({len(NC['hours_missing'])} missing), NESO's forecast averages "
+      f"{NC['forecast_mean_g_per_kwh']} gCO2/kWh on NESO's own method, against {NC['study_signal_mean_g_per_kwh']} gCO2eq/kWh "
+      "for this study's signal over the same hours (`neso_forecast_check.json`).")
+    w("")
 w("## Hour analysis (section 8)")
 w("")
 lc = [v["lowest_carbon"]["mean"] for v in H.values() if v.get("lowest_carbon")]
@@ -123,8 +140,9 @@ w("")
 w("## Files")
 w("")
 w("`primary.json`, `primary_instances.csv` (every policy on every instance in every scenario), `grid.json`, `sensitivity.json`, "
-  "`hours.json`, `ci_standard.csv.gz`, `ci_assumed_11.csv.gz`, `ci_assumed_820.csv.gz`, `ci_variant_check.json`, and one "
-  "`run_record_<part>.json` per part. Rebuild: `python -m cfo.run_sim results --part primary` (then `grid`, `hours`; "
-  "`python -m cfo.ci_variant results data/eia` before `sensitivity`).")
+  "`hours.json`, `ci_standard.csv.gz`, `ci_assumed_11.csv.gz`, `ci_assumed_820.csv.gz`, `ci_variant_check.json`, "
+  "`neso_forecast.csv.gz` (hourly means of NESO's published forecast, CC BY 4.0, National Energy System Operator), "
+  "`neso_forecast_check.json`, and one `run_record_<part>.json` per part. Rebuild: `python -m cfo.run_sim results --part primary` "
+  "(then `grid`, `hours`; `python -m cfo.ci_variant results data/eia` and `python -m cfo.neso_forecast results` before `sensitivity`).")
 open(os.path.join(R, "README.md"), "w").write("\n".join(out) + "\n")
 print("written", len(out), "lines")
