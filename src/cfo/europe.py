@@ -39,7 +39,7 @@ def _hour(dt: datetime) -> str:
     return dt.replace(minute=0, second=0, microsecond=0).strftime("%Y-%m-%dT%H:%MZ")
 
 
-def neso_halfhour_intensity(mix: list[dict]) -> float | None:
+def neso_halfhour_intensity(mix: list[dict], factors: dict = FACTORS) -> float | None:
     """Intensity of one half-hour: imports removed, remaining shares rescaled to 100 percent."""
     shares = {}
     for m in mix:
@@ -51,15 +51,15 @@ def neso_halfhour_intensity(mix: list[dict]) -> float | None:
     total = sum(shares.values())
     if total <= 0:
         return None
-    return sum(p * FACTORS[k] for k, p in shares.items()) / total
+    return sum(p * factors[k] for k, p in shares.items()) / total
 
 
-def neso_hours(records: list[dict]) -> dict[str, float]:
+def neso_hours(records: list[dict], factors: dict = FACTORS) -> dict[str, float]:
     """Hour start to intensity; both half-hours of an hour, equal weight. An hour lacking one is dropped."""
     halves: dict[str, list[float]] = defaultdict(list)
     for r in records:
         start = datetime.strptime(r["from"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
-        ci = neso_halfhour_intensity(r["generationmix"])
+        ci = neso_halfhour_intensity(r["generationmix"], factors)
         if ci is not None:
             halves[_hour(start)].append(ci)
     return {h: sum(v) / 2 for h, v in halves.items() if len(v) == 2}
@@ -81,7 +81,7 @@ def neso_year(year: int) -> dict[str, float]:
     return out
 
 
-def ec_hours(d: dict) -> dict[str, tuple[float, float]]:
+def ec_hours(d: dict, factors: dict = FACTORS) -> dict[str, tuple[float, float]]:
     """Hour start to (intensity, mean generation MW), weighted by generation within the hour."""
     em: dict[str, float] = defaultdict(float)
     gen: dict[str, float] = defaultdict(float)
@@ -99,7 +99,7 @@ def ec_hours(d: dict) -> dict[str, tuple[float, float]]:
             v = data[i]
             if v is not None and v > 0:
                 gen[h] += v
-                em[h] += v * FACTORS[k]
+                em[h] += v * factors[k]
                 g_any = True
         if g_any:
             n[h] += 1

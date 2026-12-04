@@ -89,3 +89,17 @@ What changed:
 Why: each reading is the one the text implies, and writing it down before any outcome exists keeps a result from choosing it.
 
 Effect on the results: none yet; no policy has been run.
+
+## Deviation 7, Thu Dec 3, 2026: the three remaining sensitivity runs wired before any run
+
+Written and committed before any policy has been run on an outage event.
+
+What changed: the three sensitivity runs that deviation 6 named as not wired are now in `src/cfo/run_sim.py`.
+
+1. Minimum duration of 15 and 60 minutes: the seven rules of section 3.1 are applied again to every event-home instance with rule 3 at that duration (`rule` in `src/cfo/eligibility.py` takes the duration, 30 by default). At 30 minutes this gives exactly the 252 kept instances, with the same starts, ends and candidates; a test checks it.
+2. The ASSUMED factors at 11 and at 820 gCO2eq/kWh: `src/cfo/ci_variant.py` reads the same three sources again, only for the hours the kept instances read, and builds three tables: the frozen factors ("standard"), every ASSUMED factor at 11, and every ASSUMED factor at 820. Each factor run is compared with the nearest-region policy on its own table, as every run is. The standard table is compared with `dataset/ci_hourly.csv.gz` hour by hour and the result is posted (`ci_variant_check.json`), so a source revision since Mon Nov 16, 2026 is counted, not hidden; the standard table's own run is reported beside the two factor runs.
+3. `src/cfo/europe.py` takes the factor set as an argument, the frozen set by default; no value changes.
+
+Why: section 8 registers these runs, and deviation 6 promised them before the primary run.
+
+Effect on the results: three more rows of sensitivity runs, whatever they show. None replaces a primary result.
