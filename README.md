@@ -6,9 +6,9 @@ The study asks where traffic should go when a cloud region fails, if carbon is o
 
 ## Status
 
-The study design is `docs/preregistration.md` (version 1), with the outage coding rules in `docs/event_codebook.md` and the coding instruction in `docs/coding_prompt.md`. After three independent reviews it was frozen on Mon Nov 16, 2026 by commit d2a9a50, which adds `prereg_hashes.txt` with the SHA-256 of those three files and `src/cfo/factors.py`. The same four files are deposited on Zenodo: https://doi.org/10.5281/zenodo.24275704. Any change after the freeze is listed in `docs/deviations.md`. The count of the primary analysis is fixed in `docs/counts.md` (86 events). The test bed check of section 9 is in `testbed/RESULTS.md`. The simulator, the policies and the analysis are in `src/cfo/sim.py`, `src/cfo/analysis.py` and `src/cfo/run_sim.py`, tested on made-up events first. The results of the one run on the outage events are in `results/` (summary: `results/README.md`).
+The study design is `docs/preregistration.md` (version 1), with the outage coding rules in `docs/event_codebook.md` and the coding instruction in `docs/coding_prompt.md`. After three independent reviews it was frozen on Mon Nov 16, 2026 by commit d2a9a50, which adds `prereg_hashes.txt` with the SHA-256 of those three files and `src/cfo/factors.py`. The same four files are deposited on Zenodo: https://doi.org/10.5281/zenodo.24275704. Any change after the freeze is listed in `docs/deviations.md`. The count of the primary analysis is fixed in `docs/counts.md` (86 events). The test bed check of section 9 is in `testbed/RESULTS.md`. The simulator, the policies and the analysis are in `src/cfo/sim.py`, `src/cfo/analysis.py` and `src/cfo/run_sim.py`, tested on made-up events first. The results on the outage events are in `results/` (summary: `results/README.md`), every part run from one commit. The forecast run of sections 3.2 and 5 was added on Fri Dec 4, 2026, after the other results (deviation 10); no earlier result changed.
 
-Running the study: `python -m cfo.run_sim results --part primary` (then `grid`, `sensitivity`, `hours`).
+Running the study: `python -m cfo.run_sim results --part primary` (then `grid`, `hours`; `python -m cfo.ci_variant results data/eia` and `python -m cfo.neso_forecast results` before `sensitivity`).
 
 ## Data pipeline
 
@@ -17,7 +17,7 @@ Running the study: `python -m cfo.run_sim results --part primary` (then `grid`, 
 
 Emission factors are the lifecycle medians of IPCC AR5 WG III Annex III, Table A.III.2 (see `src/cfo/factors.py`); fuels the table does not list are marked ASSUMED there and varied in the sensitivity runs. Storage output is excluded, and imports are not traced.
 
-Third-party data keeps its own license and is not redistributed here; the scripts fetch it.
+Third-party data keeps its own license and is not redistributed here; the scripts fetch it. One table built from it is kept beside the results: `results/neso_forecast.csv.gz`, hourly means of NESO's published forecast (CC BY 4.0, National Energy System Operator), for the hours the forecast run reads.
 
 ## Licenses
 

@@ -117,3 +117,22 @@ What happened: the sensitivity run in which policies also avoid regions whose ow
 What changed: section 4 says that with no candidate left, the service is unavailable until the outage ends and the load stays assigned to its last destination. At the first decision that is the home, so the simulator now keeps the load at the home's zone from the first decision to the end, counts the whole outage as unavailable, and records no first destination and no exposure. The rule applies to every policy alike, so the paired difference on such an instance is zero. An instance whose home lacks hourly carbon over its window is left out of that run and counted. A test covers the case.
 
 Effect on the results: none on the primary results, which were run again and are identical; the avoidance run now completes.
+
+## Deviation 10, Fri Dec 4, 2026: the forecast sensitivity run with NESO's published forecast, run after the other results
+
+Written after every other result was public (commit 6f931fb), and committed with the code before the run that is posted.
+
+What happened: sections 3.2 and 5 register a forecast sensitivity run that uses NESO's own published forecast for Great Britain. Section 8, which lists the sensitivity runs, does not name it, and it was not wired when the parts were run on Thu Dec 3, 2026. A review of the manuscript draft found the gap on Fri Dec 4, 2026.
+
+What changed: the run is added to the sensitivity part of `src/cfo/run_sim.py`. Where the text leaves a choice, it is read this way:
+
+1. The forecast is the `forecast` field of the national endpoint of the NESO Carbon Intensity API (`src/cfo/neso_forecast.py`): the mean of an hour's two half-hours with equal weight, as section 3.2 weights the mix. An hour that lacks one is never filled; an instance that needs it is left out of this run and counted.
+2. At each decision, a candidate in the GB zone takes NESO's forecast for the hour in which the decision falls, held over the whole window as persistence is. Every other candidate keeps the persistence forecast. The API's history holds one forecast per half-hour and does not say when it was issued, so no forecast for a later hour of the window is read.
+3. NESO's forecast is on NESO's own method: its own emission factors, with imports counted. This study's signal uses the frozen lifecycle factors with imports removed. The run puts NESO's figure in the ranking as published, as an operator reading NESO's service would, and counts the carbon of every policy on this study's signal, as every run does. `neso_forecast_check.json` gives both means over the hours read.
+4. Nothing else changes: the primary scenario, the primary values and every policy, each compared with the nearest-region policy on the same instances.
+
+Order, stated as it happened: the reading above was written in the code and its tests first. The run was then executed once from the working tree, before this commit, and the reading did not change afterwards; only two counts were added to its output (how many first choices and how many paths differ from the persistence run). Every part was then run again from this commit, and those results are the ones posted.
+
+Why: the run is registered, so it is run and reported whatever it shows, not left out. It comes after the other results, and the paper says so.
+
+Effect on the results: none on any earlier result. One more row of sensitivity runs, whatever it shows.

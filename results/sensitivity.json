@@ -1512,10 +1512,77 @@
      "frontier_events": 86
     }
    }
+  },
+  "neso_forecast": {
+   "skipped": {},
+   "instances": 252,
+   "events": 86,
+   "nearest_kg_per_outage_hour": 432.22060890789106,
+   "policies": {
+    "lowest_carbon": {
+     "mean_saved_share": 0.48694266840324335,
+     "mean_saved_kg": 2403.9800157625673,
+     "kg_per_outage_hour": 334.72097952330375,
+     "mean_exposure_diff": 0.013253918144479019,
+     "mean_recovery_cost_min": 0.5225083474057481,
+     "mean_down_min": 42.08349827706873,
+     "mean_down_share_of_error_budget": 1.9203450801895872,
+     "frontier_mean_saved_share": 0.48694266840324324,
+     "frontier_within_budget_share": 0.7441860465116279,
+     "frontier_events": 86
+    },
+    "budget(beta=1,kappa=0,m=0)": {
+     "mean_saved_share": 0.3447049126200694,
+     "mean_saved_kg": 1923.0328382267346,
+     "kg_per_outage_hour": 349.55342132623156,
+     "mean_exposure_diff": -0.005584284996049702,
+     "mean_recovery_cost_min": 0.37539457046980984,
+     "mean_down_min": 41.93638450013279,
+     "mean_down_share_of_error_budget": 1.913632016177963,
+     "frontier_mean_saved_share": 0.3447049126200694,
+     "frontier_within_budget_share": 0.7674418604651163,
+     "frontier_events": 86
+    },
+    "random": {
+     "mean_saved_share": -0.5909768424199608,
+     "mean_saved_kg": 126.78810286889326,
+     "kg_per_outage_hour": 429.4106271995908,
+     "mean_exposure_diff": 0.008729448845727916,
+     "mean_recovery_cost_min": -0.21418900297149268,
+     "mean_down_min": 41.346800926691486,
+     "mean_down_share_of_error_budget": 1.8867282662291252,
+     "frontier_mean_saved_share": -0.5909768424199608,
+     "frontier_within_budget_share": 0.7325581395348837,
+     "frontier_events": 86
+    },
+    "oracle": {
+     "mean_saved_share": 0.5435103748210741,
+     "mean_saved_kg": 2618.590515089137,
+     "kg_per_outage_hour": 290.015020321022,
+     "mean_exposure_diff": -0.10652968402626405,
+     "mean_recovery_cost_min": -1.6883497107847314,
+     "mean_down_min": 39.872640218878246,
+     "mean_down_share_of_error_budget": 1.819459684039975,
+     "frontier_mean_saved_share": 0.543510374821074,
+     "frontier_within_budget_share": 0.9534883720930233,
+     "frontier_events": 86
+    }
+   },
+   "instances_with_a_gb_candidate": 103,
+   "events_with_a_gb_candidate": 38,
+   "first_choice_differs_from_persistence": {
+    "lowest_carbon": 0,
+    "budget(beta=1,kappa=0,m=0)": 0
+   },
+   "path_differs_from_persistence": {
+    "lowest_carbon": 13,
+    "budget(beta=1,kappa=0,m=0)": 13
+   }
   }
  },
  "notes": {
   "day_only_starts_removed": "no kept instance has a drawn start, so the run equals the primary run",
-  "factors_standard": "the frozen factors on the source files read the day of the run; the baseline for the two factor runs, so a source revision since Nov 16, 2026 does not move them"
+  "factors_standard": "the frozen factors on the source files read the day of the run; the baseline for the two factor runs, so a source revision since Nov 16, 2026 does not move them",
+  "neso_forecast": "deviation 10: a candidate in Great Britain takes NESO's published forecast for the hour of the decision (NESO's own method, imports included), held over the window; every other candidate keeps persistence, and carbon is counted on this study's signal"
  }
 }

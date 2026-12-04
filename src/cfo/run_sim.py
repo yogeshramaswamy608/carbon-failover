@@ -20,8 +20,8 @@ from datetime import datetime, timedelta, timezone
 from . import analysis as A
 from .eligibility import MASTER, added_rtt_ms, load_regions, rule, stream
 from .events import t as parse_t
-from .sim import (BUDGET, LOWEST, NEAREST, ORACLE, RANDOM, Cand, Carbon, Instance, Params, Policy,
-                  Scenario, floor_hour, shifted, simulate)
+from .sim import (BUDGET, LOWEST, NEAREST, NESO_ZONE, ORACLE, RANDOM, Cand, Carbon, Instance, Params, Policy,
+                  Scenario, floor_hour, neso_covered, shifted, simulate)
 
 DATA = os.environ.get("CFO_DATA", "dataset")   # a test points it at made-up files
 INPUTS = ["instances_ruled.csv", "events.csv", "region_table.csv", "region_tz.csv", "ci_hourly.csv.gz"]
@@ -260,10 +260,37 @@ def main(argv: list[str] | None = None) -> int:
             res = run(alt, sub, policies, SCENARIOS[0], p0)
             s, _ = summarize(sub, res, False)
             result["runs"][f"factors_{name}"] = {"skipped": skipped, **s}
+        path = os.path.join(out_dir, "neso_forecast.csv.gz")
+        if not os.path.exists(path):
+            result["runs"]["neso_forecast"] = {"not_run": f"{path} not built (python -m cfo.neso_forecast)"}
+        else:
+            with gzip.open(path, "rt", newline="") as fh:
+                data.ci.neso = {parse_t(r["utc_start"]): float(r["forecast_g_per_kwh"]) for r in csv.DictReader(fh)}
+            scn = replace(SCENARIOS[0], name="neso_forecast", forecast="neso")
+            sub, skipped = data.instances(p0)
+            ok = [i for i in sub if neso_covered(i, p0, data.ci)]
+            if len(ok) < len(sub):
+                skipped["NESO forecast missing for a decision hour"] = len(sub) - len(ok)
+            res = run(data, ok, policies, scn, p0)
+            s, _ = summarize(ok, res, False)
+            base = run(data, ok, [LOWEST, BUDGET], SCENARIOS[0], p0)
+            gb = [i for i in ok if any(c.zone == NESO_ZONE for c in i.candidates)]
+            result["runs"]["neso_forecast"] = {
+                "skipped": skipped, **s,
+                "instances_with_a_gb_candidate": len(gb), "events_with_a_gb_candidate": len({i.event_id for i in gb}),
+                "first_choice_differs_from_persistence": {
+                    lab: sum(res[lab][(i.event_id, i.home)].first != base[lab][(i.event_id, i.home)].first for i in ok)
+                    for lab in (LOWEST.label, BUDGET.label)},
+                "path_differs_from_persistence": {
+                    lab: sum(res[lab][(i.event_id, i.home)].path != base[lab][(i.event_id, i.home)].path for i in ok)
+                    for lab in (LOWEST.label, BUDGET.label)}}
         result["notes"] = {
             "day_only_starts_removed": "no kept instance has a drawn start, so the run equals the primary run",
             "factors_standard": "the frozen factors on the source files read the day of the run; the baseline "
-                                "for the two factor runs, so a source revision since Nov 16, 2026 does not move them"}
+                                "for the two factor runs, so a source revision since Nov 16, 2026 does not move them",
+            "neso_forecast": "deviation 10: a candidate in Great Britain takes NESO's published forecast for the "
+                             "hour of the decision (NESO's own method, imports included), held over the window; "
+                             "every other candidate keeps persistence, and carbon is counted on this study's signal"}
     elif part == "hours":
         insts, _ = data.instances(p0)
         result["events"] = hours_analysis(data, insts, p0)

@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 
 HOUR = timedelta(hours=1)
+NESO_ZONE = "GB"   # the one zone with NESO's published forecast (sections 3.2 and 5; deviation 10)
 
 
 @dataclass(frozen=True)
@@ -37,7 +38,7 @@ class Scenario:
     headroom: str = "full"        # "full", or "half_elsewhere": full in the nearest region, half elsewhere
     replica: str = "all"          # "all", or "nearest_only"
     load: str = "flat"            # "flat", or "diurnal"
-    forecast: str = "persistence"  # "persistence", or "oracle"
+    forecast: str = "persistence"  # "persistence", "oracle", or "neso" (Great Britain only, sensitivity)
     avoid_started: bool = False   # sensitivity: also avoid regions whose impairment began before the decision
 
 
@@ -88,8 +89,9 @@ class Instance:
 class Carbon:
     """Hourly intensity by zone, keyed by the UTC start of the hour."""
 
-    def __init__(self, table: dict[str, dict[datetime, float]]):
+    def __init__(self, table: dict[str, dict[datetime, float]], neso: dict[datetime, float] | None = None):
         self.t = table
+        self.neso = neso or {}   # NESO's published forecast for Great Britain by hour start (deviation 10)
 
     def at(self, zone: str, hour: datetime) -> float:
         return self.t[zone][hour]
@@ -147,10 +149,27 @@ def recovery_min(inst: Instance, c: Cand, scn: Scenario, p: Params) -> float:
 
 
 def forecast(inst: Instance, c: Cand, t: datetime, scn: Scenario, p: Params, ci: Carbon) -> float:
-    """Persistence: the last hour that ended at or before t, held over the window. Oracle: realized carbon."""
+    """Persistence: the last hour that ended at or before t, held over the window. Oracle: realized carbon.
+    NESO (deviation 10): a candidate in Great Britain takes NESO's published forecast for the hour of the
+    decision, held over the window as persistence is; every other candidate keeps persistence."""
     if scn.forecast == "oracle":
         return carbon_kg(inst, c.zone, t, inst.end, scn, p, ci)
+    if scn.forecast == "neso" and c.zone == NESO_ZONE:
+        return ci.neso[floor_hour(t)]
     return ci.at(c.zone, floor_hour(t) - HOUR)
+
+
+def neso_covered(inst: Instance, p: Params, ci: Carbon) -> bool:
+    """The NESO run reads a forecast at every decision: with a candidate in Great Britain, every hour
+    from the hour of the first decision to the end must have one. A missing hour is never filled."""
+    if not any(c.zone == NESO_ZONE for c in inst.candidates):
+        return True
+    h = floor_hour(inst.start + timedelta(minutes=p.detection))
+    while h < inst.end:
+        if h not in ci.neso:
+            return False
+        h += HOUR
+    return True
 
 
 def realized(inst: Instance, c: Cand, t: datetime, scn: Scenario, p: Params, ci: Carbon) -> float:

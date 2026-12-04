@@ -8,7 +8,7 @@ from scipy import stats
 from cfo import analysis as A
 from cfo.eligibility import stream
 from cfo.sim import (BUDGET, LOWEST, NEAREST, ORACLE, RANDOM, Cand, Carbon, Instance, Params, Policy,
-                     Scenario, carbon_kg, load_mw, recovery_min, shifted, simulate)
+                     Scenario, carbon_kg, load_mw, neso_covered, recovery_min, shifted, simulate)
 
 UTC = timezone.utc
 T0 = datetime(2025, 3, 10, 10, 0, tzinfo=UTC)
@@ -224,13 +224,13 @@ def test_the_real_data_loads_the_fixed_count_without_running_a_policy():
     assert all(";".join(c.region for c in i.candidates) == ruled[(i.event_id, i.home)] for i in insts)
 
 
-def _fake_dataset(root):
+def _fake_dataset(root, z3="Z3"):
     """Three regions of one provider, two made-up events, flat carbon per zone over two days."""
     import csv
     import gzip
     import os
     os.makedirs(root, exist_ok=True)
-    regions = [("r1", 40.0, -75.0, "Z1"), ("r2", 40.5, -75.5, "Z2"), ("r3", 41.0, -76.0, "Z3")]
+    regions = [("r1", 40.0, -75.0, "Z1"), ("r2", 40.5, -75.5, "Z2"), ("r3", 41.0, -76.0, z3)]
     with open(os.path.join(root, "region_table.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["provider", "region", "geo", "lat", "lon", "zone", "ga_date", "ga_precision", "included"])
@@ -263,7 +263,7 @@ def _fake_dataset(root):
     with gzip.open(os.path.join(root, "ci_hourly.csv.gz"), "wt", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["zone", "utc_start", "ci_g_per_kwh"])
-        for z, v in (("Z1", 300), ("Z2", 200), ("Z3", 100)):
+        for z, v in (("Z1", 300), ("Z2", 200), (z3, 100)):
             for k in range(48):
                 h = datetime(2025, 3, 10, tzinfo=UTC) + timedelta(hours=k)
                 w.writerow([z, h.strftime("%Y-%m-%dT%H:%MZ"), v])
@@ -293,7 +293,7 @@ def test_every_part_of_the_runner_works_end_to_end_on_made_up_files(tmp_path, mo
     assert set(rec["inputs"]) == set(R.INPUTS) and rec["master_seed"] == "20261115:carbon-failover"
     sens = json.load(open(out / "sensitivity.json"))["runs"]
     assert sens["minimum_duration=15"]["instances"] == 4 and sens["minimum_duration=60"]["instances"] == 3
-    assert "not_run" in sens["factors_assumed_11"]
+    assert "not_run" in sens["factors_assumed_11"] and "not_run" in sens["neso_forecast"]
     hours = json.load(open(out / "hours.json"))["events"]
     assert set(hours) == {"E1", "E2"} and hours["E1"]["hours_run"] > 0
     monkeypatch.delenv("CFO_DATA")
@@ -363,3 +363,92 @@ def test_with_every_candidate_avoided_at_the_first_decision_the_load_stays_at_ho
     assert out.first == "" and out.exposed == 0 and out.path == [] and out.down_min == 60.0
     assert out.carbon_kg == pytest.approx(1.2 * 300 * 55 / 60)     # at home from 10:05 to 11:00
     assert simulate(i, LOWEST, PRIMARY, P, ci, zero).first == "a"   # without the avoidance, a is chosen
+
+
+NESO = Scenario(forecast="neso")
+
+
+def test_the_neso_forecast_replaces_persistence_for_a_candidate_in_great_britain_only():
+    # decision at 10:05. Persistence reads 09:00: GB at 90 is cleanest. NESO's forecast for the 10:00 hour is 250.
+    cands = [Cand("a", "ZA", 5.0), Cand("b", "GB", 10.0), Cand("c", "ZC", 20.0)]
+    ci = ci_table({"ZA": 300, "GB": 90, "ZC": 200})
+    assert simulate(inst(cands=cands), LOWEST, PRIMARY, P, ci, zero).first == "b"
+    ci.neso = {T0 + timedelta(hours=k): 250.0 for k in range(3)}
+    out = simulate(inst(cands=cands), LOWEST, NESO, P, ci, zero)
+    assert out.first == "c"                                    # 250 for GB against 200 for ZC
+    # carbon is counted on the study's signal at the chosen region, never on the forecast
+    assert out.carbon_kg == pytest.approx(1.2 * 200 * 115 / 60)
+    ci.neso = {T0 + timedelta(hours=k): 50.0 for k in range(3)}
+    assert simulate(inst(cands=cands), LOWEST, NESO, P, ci, zero).first == "b"
+    assert simulate(inst(cands=cands), NEAREST, NESO, P, ci, zero).first == "a"   # nearest reads no forecast
+
+
+def test_the_neso_run_leaves_an_instance_without_a_british_candidate_as_it_was():
+    ci = ci_table({"ZA": 300, "ZB": [300, 90, 400, 400] + [400] * 8, "ZC": [300, 300, 50, 50] + [50] * 8})
+    for pol in (LOWEST, BUDGET, NEAREST, ORACLE):
+        a, b = simulate(inst(), pol, PRIMARY, P, ci, zero), simulate(inst(), pol, NESO, P, ci, zero)
+        assert (a.first, a.path, a.carbon_kg) == (b.first, b.path, b.carbon_kg)
+    assert neso_covered(inst(), P, ci)                         # no forecast is read, so none can be missing
+
+
+def test_the_neso_run_needs_a_forecast_for_every_hour_it_may_decide_in():
+    cands = [Cand("a", "ZA", 5.0), Cand("b", "GB", 10.0)]
+    ci = ci_table({"ZA": 300, "GB": 90})
+    i = inst(minutes=120, cands=cands)                         # may decide in the 10:00 and 11:00 hours
+    ci.neso = {T0: 100.0}
+    assert not neso_covered(i, P, ci)
+    ci.neso[T0 + timedelta(hours=1)] = 100.0
+    assert neso_covered(i, P, ci)
+    # a second decision reads the forecast of its own hour: a fails at 10:08, the next decision is at 11:05
+    j = inst(minutes=120, cands=[Cand("a", "ZA", 5.0), Cand("b", "GB", 10.0), Cand("c", "ZC", 20.0)],
+             impaired={"a": T0 + timedelta(minutes=60)})
+    ci2 = ci_table({"ZA": 50, "GB": 90, "ZC": 200})
+    ci2.neso = {T0: 100.0, T0 + timedelta(hours=1): 400.0}
+    assert simulate(j, LOWEST, NESO, P, ci2, zero).path == ["a", "c"]
+    ci2.neso[T0 + timedelta(hours=1)] = 100.0
+    assert simulate(j, LOWEST, NESO, P, ci2, zero).path == ["a", "b"]
+
+
+def test_the_neso_hourly_forecast_is_the_mean_of_two_half_hours_and_a_short_hour_is_dropped():
+    from cfo import neso_forecast as N
+    recs = [{"from": "2025-03-10T09:30Z", "intensity": {"forecast": 999, "actual": 1}},
+            {"from": "2025-03-10T10:00Z", "intensity": {"forecast": 100, "actual": 90}},
+            {"from": "2025-03-10T10:30Z", "intensity": {"forecast": 200, "actual": None}},
+            {"from": "2025-03-10T11:00Z", "intensity": {"forecast": None, "actual": 80}},
+            {"from": "2025-03-10T11:30Z", "intensity": {"forecast": 120, "actual": 80}}]
+    assert N.hourly(recs) == {"2025-03-10T10:00Z": (150.0, None)}
+    h = [T0, T0 + timedelta(hours=1), T0 + timedelta(hours=5)]
+    assert N.spans(set(h)) == [(T0, T0 + timedelta(hours=2)), (T0 + timedelta(hours=5), T0 + timedelta(hours=6))]
+    long = {T0 + timedelta(hours=k) for k in range(14 * 24)}
+    assert all(b - a <= N.MAX_SPAN for a, b in N.spans(long)) and len(N.spans(long)) == 2
+    i = inst(minutes=125)
+    assert N.decision_hours(i, P) == [T0, T0 + timedelta(hours=1), T0 + timedelta(hours=2)]
+
+
+def test_the_sensitivity_part_runs_the_neso_forecast_when_its_file_is_there(tmp_path, monkeypatch):
+    import csv
+    import gzip
+    import importlib
+    import json
+    data = tmp_path / "data"
+    _fake_dataset(str(data), z3="GB")
+    monkeypatch.setenv("CFO_DATA", str(data))
+    import cfo.run_sim as R
+    R = importlib.reload(R)
+    out = tmp_path / "out"
+    out.mkdir()
+    with gzip.open(out / "neso_forecast.csv.gz", "wt", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["zone", "utc_start", "forecast_g_per_kwh", "neso_actual_g_per_kwh"])
+        for k in range(10, 14):                                 # 14:00 is not needed: both events end by 14:00
+            w.writerow(["GB", f"2025-03-10T{k:02d}:00Z", "400.0", ""])
+    assert R.main([str(out), "--part", "sensitivity"]) == 0
+    run = json.load(open(out / "sensitivity.json"))["runs"]["neso_forecast"]
+    # all three instances have r3 (GB) as a candidate; at 400 it is no longer the cleanest forecast
+    assert run["instances"] == 3 and run["instances_with_a_gb_candidate"] == 3 and run["skipped"] == {}
+    assert run["first_choice_differs_from_persistence"]["lowest_carbon"] == 3
+    assert run["path_differs_from_persistence"]["lowest_carbon"] == 3
+    # E1 from r1: both policies now take r2, so nothing is saved; persistence took r3 and saved half
+    assert run["policies"]["lowest_carbon"]["mean_saved_share"] < 0.2
+    monkeypatch.delenv("CFO_DATA")
+    importlib.reload(R)
