@@ -1,0 +1,59 @@
+provider,region,location_doc,tz
+aws,us-east-1,N. Virginia,America/New_York
+aws,us-east-2,Ohio,America/New_York
+aws,us-west-1,N. California,America/Los_Angeles
+aws,us-west-2,Oregon,America/Los_Angeles
+aws,eu-central-1,Frankfurt,Europe/Berlin
+aws,eu-west-1,Ireland,Europe/Dublin
+aws,eu-west-2,London,Europe/London
+aws,eu-south-1,Milan,Europe/Rome
+aws,eu-west-3,Paris,Europe/Paris
+aws,eu-south-2,Spain,Europe/Madrid
+aws,eu-north-1,Stockholm,Europe/Stockholm
+aws,eu-central-2,Zurich,Europe/Zurich
+azure,austriaeast,"Vienna, Austria",Europe/Vienna
+azure,belgiumcentral,"Brussels, Belgium",Europe/Brussels
+azure,centralus,"Iowa, United States",America/Chicago
+azure,denmarkeast,"Copenhagen, Denmark",Europe/Copenhagen
+azure,eastus,"Virginia, United States",America/New_York
+azure,eastus2,"Virginia, United States",America/New_York
+azure,francecentral,"Paris, France",Europe/Paris
+azure,germanywestcentral,"Frankfurt, Germany",Europe/Berlin
+azure,italynorth,"Milan, Italy",Europe/Rome
+azure,northcentralus,"Illinois, United States",America/Chicago
+azure,northeurope,"Ireland, Europe",Europe/Dublin
+azure,norwayeast,"Norway, Norway",Europe/Oslo
+azure,polandcentral,"Warsaw, Poland",Europe/Warsaw
+azure,southcentralus,"Texas, United States",America/Chicago
+azure,spaincentral,"Madrid, Spain",Europe/Madrid
+azure,swedencentral,"Gävle, Sweden",Europe/Stockholm
+azure,switzerlandnorth,"Zurich, Switzerland",Europe/Zurich
+azure,uksouth,"London, United Kingdom",Europe/London
+azure,ukwest,"Cardiff, United Kingdom",Europe/London
+azure,westcentralus,"Wyoming, United States",America/Denver
+azure,westeurope,"Netherlands, Europe",Europe/Amsterdam
+azure,westus,"California, United States",America/Los_Angeles
+azure,westus2,"Washington, United States",America/Los_Angeles
+azure,westus3,"Phoenix, United States",America/Phoenix
+gcp,europe-central2,"Warsaw, Poland, Europe",Europe/Warsaw
+gcp,europe-north1,"Hamina, Finland, Europe",Europe/Helsinki
+gcp,europe-north2,"Stockholm, Sweden, Europe",Europe/Stockholm
+gcp,europe-southwest1,"Madrid, Spain, Europe",Europe/Madrid
+gcp,europe-west10,"Berlin, Germany, Europe",Europe/Berlin
+gcp,europe-west12,"Turin, Italy, Europe",Europe/Rome
+gcp,europe-west2,"London, England, Europe",Europe/London
+gcp,europe-west3,"Frankfurt, Germany, Europe",Europe/Berlin
+gcp,europe-west4,"Eemshaven, Netherlands, Europe",Europe/Amsterdam
+gcp,europe-west6,"Zurich, Switzerland, Europe",Europe/Zurich
+gcp,europe-west8,"Milan, Italy, Europe",Europe/Rome
+gcp,europe-west9,"Paris, France, Europe",Europe/Paris
+gcp,us-central1,"Council Bluffs, Iowa, North America",America/Chicago
+gcp,us-east4,"Ashburn, Virginia, North America",America/New_York
+gcp,us-east5,"Columbus, Ohio, North America",America/New_York
+gcp,us-south1,"Dallas, Texas, North America",America/Chicago
+gcp,us-west1,"The Dalles, Oregon, North America",America/Los_Angeles
+gcp,us-west2,"Los Angeles, California, North America",America/Los_Angeles
+gcp,us-west3,"Salt Lake City, Utah, North America",America/Denver
+gcp,us-west4,"Las Vegas, Nevada, North America",America/Los_Angeles
+gcp,europe-west1,"St. Ghislain, Belgium, Europe",Europe/Brussels
+gcp,us-east1,"Moncks Corner, South Carolina, North America",America/New_York
