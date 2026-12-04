@@ -103,3 +103,9 @@ What changed: the three sensitivity runs that deviation 6 named as not wired are
 Why: section 8 registers these runs, and deviation 6 promised them before the primary run.
 
 Effect on the results: three more rows of sensitivity runs, whatever they show. None replaces a primary result.
+
+## Deviation 8, Thu Dec 3, 2026: per-instance outcomes posted
+
+What changed: the primary part of `src/cfo/run_sim.py` also writes `primary_instances.csv`, every policy's outcome on every instance in every scenario, so each figure can be checked row by row. It was added after the first primary run of Thu Dec 3, 2026, at commit 39b64b2. No computation changed: the rerun gave a `primary.json` identical byte for byte, and every part was then run again from the committed code.
+
+Effect on the results: none; one more file.

@@ -191,11 +191,21 @@ def main(argv: list[str] | None = None) -> int:
         insts, skipped = data.instances(p0)
         result["skipped"] = skipped
         result["scenarios"] = {}
+        per_instance = []
         for scn in SCENARIOS:
             res = run(data, insts, policies, scn, p0)
+            for lab, outs in res.items():
+                for (e, h), o in outs.items():
+                    per_instance.append([scn.name, lab, e, h, f"{o.carbon_kg:.6f}", o.first, o.exposed, o.failovers,
+                                         f"{o.recovery_min:g}", f"{o.down_min:g}", ";".join(o.path)])
             boot = stream("bootstrap") if scn.name == "primary" else None
             s, _ = summarize(insts, res, scn.name == "primary", boot)
             result["scenarios"][scn.name] = s
+        with open(os.path.join(out_dir, "primary_instances.csv"), "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["scenario", "policy", "event_id", "home", "carbon_kg_per_mw", "first", "exposed",
+                        "failovers_after_first", "recovery_min", "down_min", "path"])
+            w.writerows(per_instance)
         res_p = run(data, insts, [LOWEST], SCENARIOS[0], p0)
         res_o = run(data, insts, [LOWEST], SCENARIOS[4], p0)
         ids = [(i.event_id, i.home) for i in insts]
