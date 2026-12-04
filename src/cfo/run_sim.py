@@ -108,7 +108,7 @@ class Data:
         for reg in filter(None, r["impaired"].split(";")):
             if reg in names:
                 imp[reg] = self.own_start.get((r["event_id"], reg)) or parse_t(self.events[r["event_id"]]["start_utc"])
-        return Instance(r["event_id"], r["home"], s, e, cands, imp, self.tz[r["home"]], r["provider"]), ""
+        return Instance(r["event_id"], r["home"], s, e, cands, imp, self.tz[r["home"]], r["provider"], home["zone"]), ""
 
     def rerule(self, min_dur: int) -> list[dict]:
         """Section 8's minimum-duration sensitivity: the seven rules of section 3.1 applied again to every
@@ -236,6 +236,11 @@ def main(argv: list[str] | None = None) -> int:
                 ("window_24h_or_less", SCENARIOS[0], lambda r: (parse_t(r["end"]) - parse_t(r["start"])) <= timedelta(hours=24)),
                 ("without_report_79", SCENARIOS[0], lambda r: "79" not in data.events[r["event_id"]]["corpus_nos"].split(";"))]:
             sub, skipped = data.instances(p0, keep)
+            if scn.avoid_started:
+                ok = [i for i in sub if _covered_home(data, i)]
+                if len(ok) < len(sub):
+                    skipped["carbon missing at the home"] = len(sub) - len(ok)
+                sub = ok
             res = run(data, sub, policies, scn, p0)
             s, _ = summarize(sub, res, False)
             result["runs"][label] = {"skipped": skipped, **s}
@@ -305,6 +310,15 @@ def hours_analysis(data: Data, insts: list[Instance], p: Params) -> dict:
         out[eid] = {"hours_run": len(shares[LOWEST.label]), "hours_skipped": skipped,
                     **{lab: _five(v) for lab, v in shares.items()}}
     return out
+
+
+def _covered_home(data: Data, i: Instance) -> bool:
+    h = floor_hour(i.start)
+    while h < i.end:
+        if not data.ci.has(i.home_zone, h):
+            return False
+        h += timedelta(hours=1)
+    return True
 
 
 def _covered(data: Data, i: Instance) -> bool:

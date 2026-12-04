@@ -352,3 +352,14 @@ def test_energy_charts_and_neso_take_a_factor_set_and_default_to_the_frozen_one(
     mix = [{"fuel": "gas", "perc": 50}, {"fuel": "other", "perc": 25}, {"fuel": "imports", "perc": 25}]
     assert europe.neso_halfhour_intensity(mix, SETS["assumed_820"]) == pytest.approx(
         (50 * SETS["standard"]["natural_gas"] + 25 * 820) / 75)
+
+
+def test_with_every_candidate_avoided_at_the_first_decision_the_load_stays_at_home():
+    ci = ci_table({"ZA": 100, "ZB": 200, "ZH": 300})
+    i = inst(minutes=60, cands=[Cand("a", "ZA", 5.0), Cand("b", "ZB", 9.0)],
+             impaired={"a": T0 - timedelta(minutes=1), "b": T0})
+    i.home_zone = "ZH"
+    out = simulate(i, LOWEST, Scenario(avoid_started=True), P, ci, zero)
+    assert out.first == "" and out.exposed == 0 and out.path == [] and out.down_min == 60.0
+    assert out.carbon_kg == pytest.approx(1.2 * 300 * 55 / 60)     # at home from 10:05 to 11:00
+    assert simulate(i, LOWEST, PRIMARY, P, ci, zero).first == "a"   # without the avoidance, a is chosen

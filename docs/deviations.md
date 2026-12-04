@@ -109,3 +109,11 @@ Effect on the results: three more rows of sensitivity runs, whatever they show. 
 What changed: the primary part of `src/cfo/run_sim.py` also writes `primary_instances.csv`, every policy's outcome on every instance in every scenario, so each figure can be checked row by row. It was added after the first primary run of Thu Dec 3, 2026, at commit 39b64b2. No computation changed: the rerun gave a `primary.json` identical byte for byte, and every part was then run again from the committed code.
 
 Effect on the results: none; one more file.
+
+## Deviation 9, Thu Dec 3, 2026: no candidate at the first decision, in the avoidance run only
+
+What happened: the sensitivity run in which policies also avoid regions whose own impairment began before the decision stopped on its first instance with every candidate already impaired, before it wrote any result. In the primary runs this cannot happen, because rule 6 leaves at least two candidates and no policy sees impairment.
+
+What changed: section 4 says that with no candidate left, the service is unavailable until the outage ends and the load stays assigned to its last destination. At the first decision that is the home, so the simulator now keeps the load at the home's zone from the first decision to the end, counts the whole outage as unavailable, and records no first destination and no exposure. The rule applies to every policy alike, so the paired difference on such an instance is zero. An instance whose home lacks hourly carbon over its window is left out of that run and counted. A test covers the case.
+
+Effect on the results: none on the primary results, which were run again and are identical; the avoidance run now completes.
