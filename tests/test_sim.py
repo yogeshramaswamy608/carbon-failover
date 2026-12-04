@@ -247,12 +247,19 @@ def _fake_dataset(root):
         w.writerow(["E1", "x", "2", "regional", "r1", "2025-03-10T10:00Z", "1", "2025-03-11"])
         w.writerow(["E2", "x", "1", "multi_region", "r1;r2", "2025-03-10T12:30Z", "3", "2025-03-12"])
         w.writerow(["E0", "x", "P1", "regional", "r1;r3", "2024-01-01T00:00Z", "1", "2024-01-02"])
+        w.writerow(["E3", "x", "3", "regional", "r1", "2025-03-10T15:00Z", "1", "2025-03-12"])
     with open(os.path.join(root, "instances_ruled.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["event_id", "provider", "home", "impaired", "start_utc", "start", "end", "scope", "outcome", "candidates"])
-        w.writerow(["E1", "x", "r1", "", "2025-03-10T10:00Z", "2025-03-10T10:00Z", "2025-03-10T12:00Z", "regional", "kept", "r2;r3"])
-        w.writerow(["E2", "x", "r1", "r2", "2025-03-10T12:30Z", "2025-03-10T12:30Z", "2025-03-10T14:00Z", "multi_region", "kept", "r2;r3"])
-        w.writerow(["E2", "x", "r2", "r1", "2025-03-10T12:40Z", "2025-03-10T12:40Z", "2025-03-10T14:00Z", "multi_region", "kept", "r1;r3"])
+        w.writerow(["event_id", "provider", "home", "impaired", "start_utc", "end_utc", "start_precision", "duration_min",
+                    "start", "end", "scope", "outcome", "candidates"])
+        w.writerow(["E1", "x", "r1", "", "2025-03-10T10:00Z", "2025-03-10T12:00Z", "minute", "", "2025-03-10T10:00Z",
+                    "2025-03-10T12:00Z", "regional", "kept", "r2;r3"])
+        w.writerow(["E2", "x", "r1", "r2", "2025-03-10T12:30Z", "2025-03-10T14:00Z", "minute", "", "2025-03-10T12:30Z",
+                    "2025-03-10T14:00Z", "multi_region", "kept", "r2;r3"])
+        w.writerow(["E2", "x", "r2", "r1", "2025-03-10T12:40Z", "2025-03-10T14:00Z", "minute", "", "2025-03-10T12:40Z",
+                    "2025-03-10T14:00Z", "multi_region", "kept", "r1;r3"])
+        w.writerow(["E3", "x", "r1", "", "2025-03-10T15:00Z", "2025-03-10T15:20Z", "minute", "", "", "",
+                    "regional", "3", ""])
     with gzip.open(os.path.join(root, "ci_hourly.csv.gz"), "wt", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["zone", "utc_start", "ci_g_per_kwh"])
@@ -284,7 +291,75 @@ def test_every_part_of_the_runner_works_end_to_end_on_made_up_files(tmp_path, mo
     assert lc["mean_saved_share"] > 0 and lc["mean_exposure_diff"] < 0
     rec = json.load(open(out / "run_record_primary.json"))
     assert set(rec["inputs"]) == set(R.INPUTS) and rec["master_seed"] == "20261115:carbon-failover"
+    sens = json.load(open(out / "sensitivity.json"))["runs"]
+    assert sens["minimum_duration=15"]["instances"] == 4 and sens["minimum_duration=60"]["instances"] == 3
+    assert "not_run" in sens["factors_assumed_11"]
     hours = json.load(open(out / "hours.json"))["events"]
     assert set(hours) == {"E1", "E2"} and hours["E1"]["hours_run"] > 0
     monkeypatch.delenv("CFO_DATA")
     importlib.reload(R)
+
+
+def test_rules_again_at_30_minutes_give_the_fixed_set_and_the_other_durations_nest():
+    """Section 8's minimum-duration runs: at the primary 30 minutes the re-ruled set equals the kept set."""
+    from cfo.run_sim import Data
+    d = Data()
+    key = lambda rows: {(r["event_id"], r["home"]): (r["start"], r["end"], r["candidates"]) for r in rows}
+    k30, k15, k60 = key(d.rerule(30)), key(d.rerule(15)), key(d.rerule(60))
+    assert k30 == key(d.kept)
+    assert set(k60) <= set(k30) <= set(k15)
+
+
+def test_eia_rows_of_the_variant_builder_match_eia_rows_and_swap_only_assumed_factors(tmp_path):
+    from cfo import ci_variant as V
+    from cfo.eia import rows
+    from cfo.factors import FACTORS
+    f = tmp_path / "b.csv"
+    f.write_text("Balancing Authority,UTC Time at End of Hour,Net Generation (MW) from Coal,"
+                 "Net Generation (MW) from Natural Gas,Net Generation (MW) from Unknown Fuel Sources,"
+                 "Net Generation (MW) from Battery Storage\n"
+                 "PJM,03/10/2025 11:00:00 AM,100,\"1,000\",50,30\n"
+                 "XXX,03/10/2025 11:00:00 AM,100,100,100,0\n", encoding="utf-8")
+    want = {"PJM": {"2025-03-10T10:00Z"}}
+    out = V.eia_rows(str(f), want)
+    std = {(b, h): ci for b, h, ci, _ in rows(str(f)) if b == "PJM"}
+    assert out["standard"] == pytest.approx(std)
+    gen = 100 + 1000 + 50
+    base = 100 * FACTORS["coal"] + 1000 * FACTORS["natural_gas"]
+    assert out["assumed_11"][("PJM", "2025-03-10T10:00Z")] == pytest.approx((base + 50 * 11) / gen)
+    assert out["assumed_820"][("PJM", "2025-03-10T10:00Z")] == pytest.approx((base + 50 * 820) / gen)
+    assert ("XXX", "2025-03-10T10:00Z") not in out["standard"]
+
+
+def test_the_switching_zone_and_month_bounds():
+    from cfo import ci_variant as V
+    assert V.sources("WACM>BHBA@2026-04-01T00:00Z") == [("WACM", "", "2026-04-01T00:00Z"), ("BHBA", "2026-04-01T00:00Z", "9999")]
+    assert V.month_bounds("2024-12") == ("2024-12-01T00:00Z", "2025-01-01T00:00Z")
+    rows = V.to_table_zones({("WACM", "2026-03-31T23:00Z"): 500.0, ("BHBA", "2026-04-01T00:00Z"): 400.04,
+                             ("BHBA", "2026-03-31T23:00Z"): 1.0}, {"WACM>BHBA@2026-04-01T00:00Z"})
+    assert rows == {("WACM>BHBA@2026-04-01T00:00Z", "2026-03-31T23:00Z"): "500.0",
+                    ("WACM>BHBA@2026-04-01T00:00Z", "2026-04-01T00:00Z"): "400.0"}
+
+
+def test_energy_charts_and_neso_take_a_factor_set_and_default_to_the_frozen_one():
+    from cfo import europe
+    from cfo.ci_variant import SETS
+    d = {"unix_seconds": [1741600800, 1741601700],
+         "production_types": [{"name": "Fossil gas", "data": [100, 100]}, {"name": "Others", "data": [100, 300]}]}
+    assert europe.ec_hours(d) == europe.ec_hours(d, SETS["standard"])
+    ci11, _ = europe.ec_hours(d, SETS["assumed_11"])["2025-03-10T10:00Z"]
+    assert ci11 == pytest.approx((200 * SETS["standard"]["natural_gas"] + 400 * 11) / 600)
+    mix = [{"fuel": "gas", "perc": 50}, {"fuel": "other", "perc": 25}, {"fuel": "imports", "perc": 25}]
+    assert europe.neso_halfhour_intensity(mix, SETS["assumed_820"]) == pytest.approx(
+        (50 * SETS["standard"]["natural_gas"] + 25 * 820) / 75)
+
+
+def test_with_every_candidate_avoided_at_the_first_decision_the_load_stays_at_home():
+    ci = ci_table({"ZA": 100, "ZB": 200, "ZH": 300})
+    i = inst(minutes=60, cands=[Cand("a", "ZA", 5.0), Cand("b", "ZB", 9.0)],
+             impaired={"a": T0 - timedelta(minutes=1), "b": T0})
+    i.home_zone = "ZH"
+    out = simulate(i, LOWEST, Scenario(avoid_started=True), P, ci, zero)
+    assert out.first == "" and out.exposed == 0 and out.path == [] and out.down_min == 60.0
+    assert out.carbon_kg == pytest.approx(1.2 * 300 * 55 / 60)     # at home from 10:05 to 11:00
+    assert simulate(i, LOWEST, PRIMARY, P, ci, zero).first == "a"   # without the avoidance, a is chosen

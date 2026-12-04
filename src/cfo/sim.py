@@ -78,6 +78,7 @@ class Instance:
     impaired: dict[str, datetime] = field(default_factory=dict)  # impaired candidate -> its own start
     home_tz: str = "UTC"
     provider: str = ""
+    home_zone: str = ""     # where the load stays if no candidate is left at the first decision
 
     @property
     def minutes(self) -> float:
@@ -213,6 +214,8 @@ def simulate(inst: Instance, policy: Policy, scn: Scenario, p: Params, ci: Carbo
             healthy = [c for c in healthy if not (c.region in inst.impaired and inst.impaired[c.region] < when)]
         if not healthy:                    # unavailable to the end; the load stays where it was
             down += T - t_fail
+            if not segs:                   # no candidate at the first decision: the load stays at home
+                segs.append((t_dec, inst.home_zone))
             break
         d = choose(policy, inst, healthy, when, scn, p, ci, cofail, rng)
         if first is None:
@@ -235,7 +238,8 @@ def simulate(inst: Instance, policy: Policy, scn: Scenario, p: Params, ci: Carbo
         b = segs[i + 1][0] if i + 1 < len(segs) else T
         if b > a:
             kg += carbon_kg(inst, z, inst.start + timedelta(minutes=a), inst.start + timedelta(minutes=b), scn, p, ci)
-    assert first is not None, "rule 6 guarantees a candidate at the first decision"
+    if first is None:                      # only when a policy may avoid every candidate (avoid_started)
+        return Outcome(kg, "", 0, 0, rec, down, path)
     return Outcome(kg, first.region, int(first.region in inst.impaired), len(path) - 1, rec, down, path)
 
 

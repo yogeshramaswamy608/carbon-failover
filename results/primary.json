@@ -1,0 +1,364 @@
+{
+ "part": "primary",
+ "skipped": {},
+ "scenarios": {
+  "primary": {
+   "instances": 252,
+   "events": 86,
+   "nearest_kg_per_outage_hour": 432.22060890789106,
+   "policies": {
+    "lowest_carbon": {
+     "mean_saved_share": 0.48694279019541276,
+     "mean_saved_kg": 2403.9807067924676,
+     "kg_per_outage_hour": 334.72077136487206,
+     "mean_exposure_diff": 0.013253918144479019,
+     "mean_recovery_cost_min": 0.5225083474057481,
+     "mean_down_min": 42.08349827706873,
+     "mean_down_share_of_error_budget": 1.9203450801895872,
+     "frontier_mean_saved_share": 0.48694279019541264,
+     "frontier_within_budget_share": 0.7441860465116279,
+     "frontier_events": 86
+    },
+    "budget(beta=1,kappa=0,m=0)": {
+     "mean_saved_share": 0.34470593058362964,
+     "mean_saved_kg": 1923.0348448712527,
+     "kg_per_outage_hour": 349.5529876628322,
+     "mean_exposure_diff": -0.005584284996049702,
+     "mean_recovery_cost_min": 0.38255020553242164,
+     "mean_down_min": 41.943540135195406,
+     "mean_down_share_of_error_budget": 1.913958540567586,
+     "frontier_mean_saved_share": 0.3447059305836296,
+     "frontier_within_budget_share": 0.7674418604651163,
+     "frontier_events": 86
+    },
+    "random": {
+     "mean_saved_share": -0.5909768424199608,
+     "mean_saved_kg": 126.78810286889326,
+     "kg_per_outage_hour": 429.4106271995908,
+     "mean_exposure_diff": 0.008729448845727916,
+     "mean_recovery_cost_min": -0.21418900297149268,
+     "mean_down_min": 41.346800926691486,
+     "mean_down_share_of_error_budget": 1.8867282662291252,
+     "frontier_mean_saved_share": -0.5909768424199608,
+     "frontier_within_budget_share": 0.7325581395348837,
+     "frontier_events": 86
+    },
+    "oracle": {
+     "mean_saved_share": 0.5435103748210741,
+     "mean_saved_kg": 2618.590515089137,
+     "kg_per_outage_hour": 290.015020321022,
+     "mean_exposure_diff": -0.10652968402626405,
+     "mean_recovery_cost_min": -1.6883497107847314,
+     "mean_down_min": 39.872640218878246,
+     "mean_down_share_of_error_budget": 1.819459684039975,
+     "frontier_mean_saved_share": 0.543510374821074,
+     "frontier_within_budget_share": 0.9534883720930233,
+     "frontier_events": 86
+    }
+   },
+   "primary_tests": {
+    "events": 86,
+    "tests": true,
+    "comparisons": [
+     {
+      "policy": "lowest_carbon",
+      "outcome": "carbon",
+      "events": 86,
+      "nonzero": 79,
+      "nonzero_share": 0.9186046511627907,
+      "mean": 0.48694279019541264,
+      "mean_ci": [
+       0.38170554195946144,
+       0.5787748228760803
+      ],
+      "p": 2.3792684519257167e-11,
+      "statistic": 213.0,
+      "hodges_lehmann": 0.5410748354283825,
+      "hodges_lehmann_ci": [
+       0.44578624921494103,
+       0.6451291566673143
+      ],
+      "rank_biserial": 0.8651898734177215,
+      "p_holm": 9.517073807702867e-11,
+      "reject": true
+     },
+     {
+      "policy": "lowest_carbon",
+      "outcome": "exposure",
+      "events": 86,
+      "nonzero": 22,
+      "nonzero_share": 0.2558139534883721,
+      "mean": 0.013253918144479022,
+      "mean_ci": [
+       -0.03742390560875512,
+       0.06449916818247871
+      ],
+      "p": 0.5234670639038086,
+      "statistic": 13,
+      "p_holm": 1.0,
+      "reject": false
+     },
+     {
+      "policy": "budget",
+      "outcome": "carbon",
+      "events": 86,
+      "nonzero": 70,
+      "nonzero_share": 0.813953488372093,
+      "mean": 0.3447059305836296,
+      "mean_ci": [
+       0.24665712108852111,
+       0.43571002541179815
+      ],
+      "p": 1.692958281984731e-09,
+      "statistic": 213.0,
+      "hodges_lehmann": 0.38503196557647124,
+      "hodges_lehmann_ci": [
+       0.28298995621941797,
+       0.4459918765257881
+      ],
+      "rank_biserial": 0.8285714285714286,
+      "p_holm": 5.078874845954193e-09,
+      "reject": true
+     },
+     {
+      "policy": "budget",
+      "outcome": "exposure",
+      "events": 86,
+      "nonzero": 20,
+      "nonzero_share": 0.23255813953488372,
+      "mean": -0.005584284996049701,
+      "mean_ci": [
+       -0.05229858803986711,
+       0.03829059724665059
+      ],
+      "p": 0.8238029479980469,
+      "statistic": 11,
+      "p_holm": 1.0,
+      "reject": false
+     }
+    ]
+   }
+  },
+  "headroom_half_elsewhere": {
+   "instances": 252,
+   "events": 86,
+   "nearest_kg_per_outage_hour": 432.3568129076019,
+   "policies": {
+    "lowest_carbon": {
+     "mean_saved_share": 0.5014760240791257,
+     "mean_saved_kg": 2415.8637835851764,
+     "kg_per_outage_hour": 332.37259347392177,
+     "mean_exposure_diff": 0.013253918144479019,
+     "mean_recovery_cost_min": 5.799878902067684,
+     "mean_down_min": 48.627131114819214,
+     "mean_down_share_of_error_budget": 2.2189427168168727,
+     "frontier_mean_saved_share": 0.5014760240791257,
+     "frontier_within_budget_share": 0.1511627906976744,
+     "frontier_events": 86
+    },
+    "budget(beta=1,kappa=0,m=0)": {
+     "mean_saved_share": 0.0,
+     "mean_saved_kg": 0.0,
+     "kg_per_outage_hour": 432.3568129076019,
+     "mean_exposure_diff": 0.0,
+     "mean_recovery_cost_min": 0.0,
+     "mean_down_min": 42.82725221275153,
+     "mean_down_share_of_error_budget": 1.9542838987226077,
+     "frontier_mean_saved_share": 0.0,
+     "frontier_within_budget_share": 0.7441860465116279,
+     "frontier_events": 86
+    },
+    "random": {
+     "mean_saved_share": -0.5820374748709208,
+     "mean_saved_kg": 130.5894280460303,
+     "kg_per_outage_hour": 428.86852159699333,
+     "mean_exposure_diff": 0.008729448845727916,
+     "mean_recovery_cost_min": 4.559059294558611,
+     "mean_down_min": 47.38631150731014,
+     "mean_down_share_of_error_budget": 2.1623219051867424,
+     "frontier_mean_saved_share": -0.5820374748709207,
+     "frontier_within_budget_share": 0.10465116279069768,
+     "frontier_events": 86
+    },
+    "oracle": {
+     "mean_saved_share": 0.5432474961876477,
+     "mean_saved_kg": 2617.5370478334335,
+     "kg_per_outage_hour": 290.4424396346107,
+     "mean_exposure_diff": -0.10652968402626405,
+     "mean_recovery_cost_min": 2.13476855262081,
+     "mean_down_min": 44.96202076537234,
+     "mean_down_share_of_error_budget": 2.0516971950312612,
+     "frontier_mean_saved_share": 0.5432474961876477,
+     "frontier_within_budget_share": 0.2558139534883721,
+     "frontier_events": 86
+    }
+   }
+  },
+  "replica_nearest_only": {
+   "instances": 252,
+   "events": 86,
+   "nearest_kg_per_outage_hour": 432.6635673818406,
+   "policies": {
+    "lowest_carbon": {
+     "mean_saved_share": 0.5460431226859837,
+     "mean_saved_kg": 2502.378955167166,
+     "kg_per_outage_hour": 314.5650452844664,
+     "mean_exposure_diff": 0.013253918144479019,
+     "mean_recovery_cost_min": 47.89716789518431,
+     "mean_down_min": 100.81109632881179,
+     "mean_down_share_of_error_budget": 4.600190117014119,
+     "frontier_mean_saved_share": 0.5460431226859837,
+     "frontier_within_budget_share": 0.09302325581395349,
+     "frontier_events": 86
+    },
+    "budget(beta=1,kappa=0,m=0)": {
+     "mean_saved_share": 0.04871133185435935,
+     "mean_saved_kg": 705.1095936758073,
+     "kg_per_outage_hour": 379.72489950684684,
+     "mean_exposure_diff": 0.0,
+     "mean_recovery_cost_min": 0.05569344016676433,
+     "mean_down_min": 52.96962187379424,
+     "mean_down_share_of_error_budget": 2.4170983147632157,
+     "frontier_mean_saved_share": 0.04871133185435935,
+     "frontier_within_budget_share": 0.7441860465116279,
+     "frontier_events": 86
+    },
+    "random": {
+     "mean_saved_share": -0.4516394445379634,
+     "mean_saved_kg": 277.9659708181122,
+     "kg_per_outage_hour": 433.3273666068064,
+     "mean_exposure_diff": 0.0019142033676917407,
+     "mean_recovery_cost_min": 44.894256241554466,
+     "mean_down_min": 97.80818467518193,
+     "mean_down_share_of_error_budget": 4.4631619027167755,
+     "frontier_mean_saved_share": -0.4516394445379635,
+     "frontier_within_budget_share": 0.05813953488372093,
+     "frontier_events": 86
+    },
+    "oracle": {
+     "mean_saved_share": 0.5389318422243813,
+     "mean_saved_kg": 2608.644828407989,
+     "kg_per_outage_hour": 293.1132627611014,
+     "mean_exposure_diff": -0.10652968402626405,
+     "mean_recovery_cost_min": 35.094041564151006,
+     "mean_down_min": 88.00796999777849,
+     "mean_down_share_of_error_budget": 4.015960628795867,
+     "frontier_mean_saved_share": 0.5389318422243812,
+     "frontier_within_budget_share": 0.1511627906976744,
+     "frontier_events": 86
+    }
+   }
+  },
+  "diurnal_load": {
+   "instances": 252,
+   "events": 86,
+   "nearest_kg_per_outage_hour": 428.61162540422356,
+   "policies": {
+    "lowest_carbon": {
+     "mean_saved_share": 0.4906739657507919,
+     "mean_saved_kg": 2426.7452800044657,
+     "kg_per_outage_hour": 330.6648316763887,
+     "mean_exposure_diff": 0.013253918144479019,
+     "mean_recovery_cost_min": 0.5225083474057481,
+     "mean_down_min": 42.08349827706873,
+     "mean_down_share_of_error_budget": 1.9203450801895872,
+     "frontier_mean_saved_share": 0.490673965750792,
+     "frontier_within_budget_share": 0.7441860465116279,
+     "frontier_events": 86
+    },
+    "budget(beta=1,kappa=0,m=0)": {
+     "mean_saved_share": 0.34827118255054684,
+     "mean_saved_kg": 1948.0413940075157,
+     "kg_per_outage_hour": 344.61726048137075,
+     "mean_exposure_diff": -0.005584284996049702,
+     "mean_recovery_cost_min": 0.38255020553242164,
+     "mean_down_min": 41.943540135195406,
+     "mean_down_share_of_error_budget": 1.913958540567586,
+     "frontier_mean_saved_share": 0.34827118255054684,
+     "frontier_within_budget_share": 0.7674418604651163,
+     "frontier_events": 86
+    },
+    "random": {
+     "mean_saved_share": -0.5870164484033753,
+     "mean_saved_kg": 159.30463590063766,
+     "kg_per_outage_hour": 422.7097061419028,
+     "mean_exposure_diff": 0.008729448845727916,
+     "mean_recovery_cost_min": -0.21418900297149268,
+     "mean_down_min": 41.346800926691486,
+     "mean_down_share_of_error_budget": 1.8867282662291252,
+     "frontier_mean_saved_share": -0.5870164484033753,
+     "frontier_within_budget_share": 0.7325581395348837,
+     "frontier_events": 86
+    },
+    "oracle": {
+     "mean_saved_share": 0.543790374909659,
+     "mean_saved_kg": 2634.918941024169,
+     "kg_per_outage_hour": 286.92617325208016,
+     "mean_exposure_diff": -0.10652968402626405,
+     "mean_recovery_cost_min": -1.6883497107847314,
+     "mean_down_min": 39.872640218878246,
+     "mean_down_share_of_error_budget": 1.819459684039975,
+     "frontier_mean_saved_share": 0.5437903749096591,
+     "frontier_within_budget_share": 0.9534883720930233,
+     "frontier_events": 86
+    }
+   }
+  },
+  "oracle_forecast": {
+   "instances": 252,
+   "events": 86,
+   "nearest_kg_per_outage_hour": 432.22060890789106,
+   "policies": {
+    "lowest_carbon": {
+     "mean_saved_share": 0.4962131140030623,
+     "mean_saved_kg": 2474.409117783608,
+     "kg_per_outage_hour": 332.74439979317583,
+     "mean_exposure_diff": 0.02526942202044801,
+     "mean_recovery_cost_min": 0.6186323784135002,
+     "mean_down_min": 42.17962230807648,
+     "mean_down_share_of_error_budget": 1.9247313911568558,
+     "frontier_mean_saved_share": 0.4962131140030621,
+     "frontier_within_budget_share": 0.7093023255813954,
+     "frontier_events": 86
+    },
+    "budget(beta=1,kappa=0,m=0)": {
+     "mean_saved_share": 0.36037322614350537,
+     "mean_saved_kg": 2012.0978737749072,
+     "kg_per_outage_hour": 346.7265717796322,
+     "mean_exposure_diff": 0.006431218879919291,
+     "mean_recovery_cost_min": 0.47867423654017355,
+     "mean_down_min": 42.03966416620315,
+     "mean_down_share_of_error_budget": 1.9183448515348542,
+     "frontier_mean_saved_share": 0.3603732261435053,
+     "frontier_within_budget_share": 0.7558139534883721,
+     "frontier_events": 86
+    },
+    "random": {
+     "mean_saved_share": -0.5909768424199608,
+     "mean_saved_kg": 126.78810286889326,
+     "kg_per_outage_hour": 429.4106271995908,
+     "mean_exposure_diff": 0.008729448845727916,
+     "mean_recovery_cost_min": -0.21418900297149268,
+     "mean_down_min": 41.346800926691486,
+     "mean_down_share_of_error_budget": 1.8867282662291252,
+     "frontier_mean_saved_share": -0.5909768424199608,
+     "frontier_within_budget_share": 0.7325581395348837,
+     "frontier_events": 86
+    },
+    "oracle": {
+     "mean_saved_share": 0.5435103748210741,
+     "mean_saved_kg": 2618.590515089137,
+     "kg_per_outage_hour": 290.015020321022,
+     "mean_exposure_diff": -0.10652968402626405,
+     "mean_recovery_cost_min": -1.6883497107847314,
+     "mean_down_min": 39.872640218878246,
+     "mean_down_share_of_error_budget": 1.819459684039975,
+     "frontier_mean_saved_share": 0.543510374821074,
+     "frontier_within_budget_share": 0.9534883720930233,
+     "frontier_events": 86
+    }
+   }
+  }
+ },
+ "decision_regret_kg_mean": 47.02065079365076
+}

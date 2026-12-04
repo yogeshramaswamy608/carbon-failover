@@ -89,3 +89,31 @@ What changed:
 Why: each reading is the one the text implies, and writing it down before any outcome exists keeps a result from choosing it.
 
 Effect on the results: none yet; no policy has been run.
+
+## Deviation 7, Thu Dec 3, 2026: the three remaining sensitivity runs wired before any run
+
+Written and committed before any policy has been run on an outage event.
+
+What changed: the three sensitivity runs that deviation 6 named as not wired are now in `src/cfo/run_sim.py`.
+
+1. Minimum duration of 15 and 60 minutes: the seven rules of section 3.1 are applied again to every event-home instance with rule 3 at that duration (`rule` in `src/cfo/eligibility.py` takes the duration, 30 by default). At 30 minutes this gives exactly the 252 kept instances, with the same starts, ends and candidates; a test checks it.
+2. The ASSUMED factors at 11 and at 820 gCO2eq/kWh: `src/cfo/ci_variant.py` reads the same three sources again, only for the hours the kept instances read, and builds three tables: the frozen factors ("standard"), every ASSUMED factor at 11, and every ASSUMED factor at 820. Each factor run is compared with the nearest-region policy on its own table, as every run is. The standard table is compared with `dataset/ci_hourly.csv.gz` hour by hour and the result is posted (`ci_variant_check.json`), so a source revision since Mon Nov 16, 2026 is counted, not hidden; the standard table's own run is reported beside the two factor runs.
+3. `src/cfo/europe.py` takes the factor set as an argument, the frozen set by default; no value changes.
+
+Why: section 8 registers these runs, and deviation 6 promised them before the primary run.
+
+Effect on the results: three more rows of sensitivity runs, whatever they show. None replaces a primary result.
+
+## Deviation 8, Thu Dec 3, 2026: per-instance outcomes posted
+
+What changed: the primary part of `src/cfo/run_sim.py` also writes `primary_instances.csv`, every policy's outcome on every instance in every scenario, so each figure can be checked row by row. It was added after the first primary run of Thu Dec 3, 2026, at commit 39b64b2. No computation changed: the rerun gave a `primary.json` identical byte for byte, and every part was then run again from the committed code.
+
+Effect on the results: none; one more file.
+
+## Deviation 9, Thu Dec 3, 2026: no candidate at the first decision, in the avoidance run only
+
+What happened: the sensitivity run in which policies also avoid regions whose own impairment began before the decision stopped on its first instance with every candidate already impaired, before it wrote any result. In the primary runs this cannot happen, because rule 6 leaves at least two candidates and no policy sees impairment.
+
+What changed: section 4 says that with no candidate left, the service is unavailable until the outage ends and the load stays assigned to its last destination. At the first decision that is the home, so the simulator now keeps the load at the home's zone from the first decision to the end, counts the whole outage as unavailable, and records no first destination and no exposure. The rule applies to every policy alike, so the paired difference on such an instance is zero. An instance whose home lacks hourly carbon over its window is left out of that run and counted. A test covers the case.
+
+Effect on the results: none on the primary results, which were run again and are identical; the avoidance run now completes.

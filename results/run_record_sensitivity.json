@@ -1,0 +1,72 @@
+{
+ "part": "sensitivity",
+ "commit": "ca619b370d323f1483d3e2f52b8b978cdbdd8683",
+ "utc": "2026-12-04T05:44:14+00:00",
+ "params": {
+  "detection": 5.0,
+  "steering": 1.0,
+  "promotion": 2.0,
+  "restore": 60.0,
+  "scale_round": 3.0,
+  "scale_step": 0.25,
+  "pue": 1.2,
+  "route": 1.5,
+  "bound_ms": 50.0
+ },
+ "scenarios": [
+  {
+   "name": "primary",
+   "headroom": "full",
+   "replica": "all",
+   "load": "flat",
+   "forecast": "persistence",
+   "avoid_started": false
+  },
+  {
+   "name": "headroom_half_elsewhere",
+   "headroom": "half_elsewhere",
+   "replica": "all",
+   "load": "flat",
+   "forecast": "persistence",
+   "avoid_started": false
+  },
+  {
+   "name": "replica_nearest_only",
+   "headroom": "full",
+   "replica": "nearest_only",
+   "load": "flat",
+   "forecast": "persistence",
+   "avoid_started": false
+  },
+  {
+   "name": "diurnal_load",
+   "headroom": "full",
+   "replica": "all",
+   "load": "diurnal",
+   "forecast": "persistence",
+   "avoid_started": false
+  },
+  {
+   "name": "oracle_forecast",
+   "headroom": "full",
+   "replica": "all",
+   "load": "flat",
+   "forecast": "oracle",
+   "avoid_started": false
+  }
+ ],
+ "master_seed": "20261115:carbon-failover",
+ "streams": {
+  "random-policy": 10903961487207619588,
+  "bootstrap": 16538814399803385812,
+  "start-hour": 3505915254240235587,
+  "author-sample": 14391078337242068250
+ },
+ "inputs": {
+  "instances_ruled.csv": "88ca0250d2fd52a7af60f2a84bfcb2db6868e923b45d99bf9e8dd6ffe2a0cdeb",
+  "events.csv": "69ba35dcece444448bad11efcb93f43ad9e3fbd8ebf76e7e9b8b288dabe29cb0",
+  "region_table.csv": "37995e008ccbc2cfd39652f5d8a872b0e38c76027fdad03ed2064c8bc444573b",
+  "region_tz.csv": "5d30c99dd8cbcf885160e46738a02358a1a9a529ecca4de8f11edfce71d48932",
+  "ci_hourly.csv.gz": "06f2aa3a9073289398c026cd13c27fc6719093df3475df4f5576e11f53f89691"
+ }
+}

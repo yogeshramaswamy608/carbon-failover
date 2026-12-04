@@ -87,8 +87,10 @@ def hours_needed(start: datetime, end: datetime) -> list[str]:
     return out
 
 
-def rule(inst: dict, regions: dict, carbon: dict[str, set[str]], draws: dict) -> tuple[int | str, dict]:
-    """The first rule the instance fails, or 'kept', with derived fields."""
+def rule(inst: dict, regions: dict, carbon: dict[str, set[str]], draws: dict,
+         min_dur: int = MIN_DUR) -> tuple[int | str, dict]:
+    """The first rule the instance fails, or 'kept', with derived fields. min_dur: section 8's
+    sensitivity values for rule 3 (15 and 60 minutes); the primary value is 30."""
     info: dict = {}
     if inst["scope"] not in ("regional", "multi_region"):
         return 2, info
@@ -96,7 +98,7 @@ def rule(inst: dict, regions: dict, carbon: dict[str, set[str]], draws: dict) ->
     prec = inst["start_precision"]
     if s and not e and inst["duration_min"]:
         e = s + timedelta(minutes=int(float(inst["duration_min"])))
-    if not (s and e) or (e - s) < timedelta(minutes=MIN_DUR):
+    if not (s and e) or (e - s) < timedelta(minutes=min_dur):
         return 3, info
     if prec not in ("minute", "hour"):
         if prec == "day" and inst["duration_min"]:

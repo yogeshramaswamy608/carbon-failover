@@ -18,7 +18,7 @@ from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 
 from . import analysis as A
-from .eligibility import MASTER, added_rtt_ms, load_regions, stream
+from .eligibility import MASTER, added_rtt_ms, load_regions, rule, stream
 from .events import t as parse_t
 from .sim import (BUDGET, LOWEST, NEAREST, ORACLE, RANDOM, Cand, Carbon, Instance, Params, Policy,
                   Scenario, floor_hour, shifted, simulate)
@@ -48,7 +48,7 @@ def sha(path: str) -> str:
 
 
 class Data:
-    def __init__(self, root: str = DATA, zones: set[str] | None = None):
+    def __init__(self, root: str = DATA, zones: set[str] | None = None, ci_file: str | None = None):
         self.root = root
         self.regions = load_regions(os.path.join(root, "region_table.csv"))
         self.tz = {r["region"]: r["tz"] for r in csv.DictReader(open(os.path.join(root, "region_tz.csv")))}
@@ -64,7 +64,7 @@ class Data:
                 self.own_start[(r["event_id"], r["home"])] = parse_t(s)
         need = zones or {r["zone"] for r in self.regions.values()}
         table: dict[str, dict[datetime, float]] = {z: {} for z in need}
-        with gzip.open(os.path.join(root, "ci_hourly.csv.gz"), "rt", newline="") as fh:
+        with gzip.open(ci_file or os.path.join(root, "ci_hourly.csv.gz"), "rt", newline="") as fh:
             for r in csv.DictReader(fh):
                 if r["zone"] in table:
                     table[r["zone"]][parse_t(r["utc_start"])] = float(r["ci_g_per_kwh"])
@@ -108,11 +108,27 @@ class Data:
         for reg in filter(None, r["impaired"].split(";")):
             if reg in names:
                 imp[reg] = self.own_start.get((r["event_id"], reg)) or parse_t(self.events[r["event_id"]]["start_utc"])
-        return Instance(r["event_id"], r["home"], s, e, cands, imp, self.tz[r["home"]], r["provider"]), ""
+        return Instance(r["event_id"], r["home"], s, e, cands, imp, self.tz[r["home"]], r["provider"], home["zone"]), ""
 
-    def instances(self, p: Params, keep=None) -> tuple[list[Instance], dict[str, int]]:
+    def rerule(self, min_dur: int) -> list[dict]:
+        """Section 8's minimum-duration sensitivity: the seven rules of section 3.1 applied again to every
+        instance with rule 3 at min_dur minutes, start-hour draws as in cfo.eligibility."""
+        hours = {z: {h.strftime("%Y-%m-%dT%H:%MZ") for h in t} for z, t in self.ci.t.items()}
+        flagged = sorted((r for r in self.rows if r["start_precision"] == "day" and r["duration_min"]),
+                         key=lambda r: (self.ev_rank[r["event_id"]], r["home"]))
+        rng = stream("start-hour")
+        draws = {(r["event_id"], r["home"]): int(rng.integers(0, 24)) for r in flagged}
+        kept = []
+        for r in self.rows:
+            o, info = rule(r, self.regions, hours, draws, min_dur=min_dur)
+            if o == "kept":
+                kept.append({**r, **{k: info.get(k, "") for k in ("start", "end", "start_drawn", "candidates")}})
+        kept.sort(key=lambda r: (self.ev_rank[r["event_id"]], r["home"]))
+        return kept
+
+    def instances(self, p: Params, keep=None, rows: list[dict] | None = None) -> tuple[list[Instance], dict[str, int]]:
         out, skipped = [], {}
-        for r in self.kept:
+        for r in (self.kept if rows is None else rows):
             if keep and not keep(r):
                 continue
             i, why = self.instance(r, p)
@@ -175,11 +191,21 @@ def main(argv: list[str] | None = None) -> int:
         insts, skipped = data.instances(p0)
         result["skipped"] = skipped
         result["scenarios"] = {}
+        per_instance = []
         for scn in SCENARIOS:
             res = run(data, insts, policies, scn, p0)
+            for lab, outs in res.items():
+                for (e, h), o in outs.items():
+                    per_instance.append([scn.name, lab, e, h, f"{o.carbon_kg:.6f}", o.first, o.exposed, o.failovers,
+                                         f"{o.recovery_min:g}", f"{o.down_min:g}", ";".join(o.path)])
             boot = stream("bootstrap") if scn.name == "primary" else None
             s, _ = summarize(insts, res, scn.name == "primary", boot)
             result["scenarios"][scn.name] = s
+        with open(os.path.join(out_dir, "primary_instances.csv"), "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["scenario", "policy", "event_id", "home", "carbon_kg_per_mw", "first", "exposed",
+                        "failovers_after_first", "recovery_min", "down_min", "path"])
+            w.writerows(per_instance)
         res_p = run(data, insts, [LOWEST], SCENARIOS[0], p0)
         res_o = run(data, insts, [LOWEST], SCENARIOS[4], p0)
         ids = [(i.event_id, i.home) for i in insts]
@@ -210,13 +236,34 @@ def main(argv: list[str] | None = None) -> int:
                 ("window_24h_or_less", SCENARIOS[0], lambda r: (parse_t(r["end"]) - parse_t(r["start"])) <= timedelta(hours=24)),
                 ("without_report_79", SCENARIOS[0], lambda r: "79" not in data.events[r["event_id"]]["corpus_nos"].split(";"))]:
             sub, skipped = data.instances(p0, keep)
+            if scn.avoid_started:
+                ok = [i for i in sub if _covered_home(data, i)]
+                if len(ok) < len(sub):
+                    skipped["carbon missing at the home"] = len(sub) - len(ok)
+                sub = ok
             res = run(data, sub, policies, scn, p0)
             s, _ = summarize(sub, res, False)
             result["runs"][label] = {"skipped": skipped, **s}
-        result["not_run_here"] = {
-            "factors_11_and_820": "needs the carbon tables rebuilt from the raw generation files",
-            "minimum_duration_15_and_60": "needs rule 3 of section 3.1 re-applied to every instance",
-            "day_only_starts_removed": "no kept instance has a drawn start, so the run equals the primary run"}
+        for md in (15, 60):
+            rows = data.rerule(md)
+            sub, skipped = data.instances(p0, rows=rows)
+            res = run(data, sub, policies, SCENARIOS[0], p0)
+            s, _ = summarize(sub, res, False)
+            result["runs"][f"minimum_duration={md}"] = {"skipped": skipped, **s}
+        for name in ("standard", "assumed_11", "assumed_820"):
+            path = os.path.join(out_dir, f"ci_{name}.csv.gz")
+            if not os.path.exists(path):
+                result["runs"][f"factors_{name}"] = {"not_run": f"{path} not built (python -m cfo.ci_variant)"}
+                continue
+            alt = Data(DATA, ci_file=path)
+            sub, skipped = alt.instances(p0)
+            res = run(alt, sub, policies, SCENARIOS[0], p0)
+            s, _ = summarize(sub, res, False)
+            result["runs"][f"factors_{name}"] = {"skipped": skipped, **s}
+        result["notes"] = {
+            "day_only_starts_removed": "no kept instance has a drawn start, so the run equals the primary run",
+            "factors_standard": "the frozen factors on the source files read the day of the run; the baseline "
+                                "for the two factor runs, so a source revision since Nov 16, 2026 does not move them"}
     elif part == "hours":
         insts, _ = data.instances(p0)
         result["events"] = hours_analysis(data, insts, p0)
@@ -263,6 +310,15 @@ def hours_analysis(data: Data, insts: list[Instance], p: Params) -> dict:
         out[eid] = {"hours_run": len(shares[LOWEST.label]), "hours_skipped": skipped,
                     **{lab: _five(v) for lab, v in shares.items()}}
     return out
+
+
+def _covered_home(data: Data, i: Instance) -> bool:
+    h = floor_hour(i.start)
+    while h < i.end:
+        if not data.ci.has(i.home_zone, h):
+            return False
+        h += timedelta(hours=1)
+    return True
 
 
 def _covered(data: Data, i: Instance) -> bool:
