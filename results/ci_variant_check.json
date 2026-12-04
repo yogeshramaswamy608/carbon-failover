@@ -1,0 +1,28 @@
+{
+ "eia_files": [
+  "2021_Jul_Dec",
+  "2022_Jan_Jun",
+  "2022_Jul_Dec",
+  "2023_Jan_Jun",
+  "2023_Jul_Dec",
+  "2024_Jan_Jun",
+  "2024_Jul_Dec",
+  "2025_Jan_Jun",
+  "2025_Jul_Dec",
+  "2026_Jan_Jun",
+  "2026_Jul_Dec"
+ ],
+ "europe_months": 287,
+ "neso_windows": 30,
+ "source_hours_wanted": 13171,
+ "rows": {
+  "standard": 13171,
+  "assumed_11": 13171,
+  "assumed_820": 13171
+ },
+ "standard_equal_to_dataset": 13147,
+ "standard_differs": 24,
+ "standard_hour_not_in_dataset": 0,
+ "largest_difference_g_per_kwh": 117.2,
+ "built_utc": "2026-12-04T05:38:22+00:00"
+}
