@@ -6,7 +6,9 @@ The study asks where traffic should go when a cloud region fails, if carbon is o
 
 ## Status
 
-The study design is `docs/preregistration.md` (version 1), with the outage coding rules in `docs/event_codebook.md` and the coding instruction in `docs/coding_prompt.md`. After three independent reviews it was frozen on Mon Nov 16, 2026 by commit d2a9a50, which adds `prereg_hashes.txt` with the SHA-256 of those three files and `src/cfo/factors.py`. The same four files are deposited on Zenodo: https://doi.org/10.5281/zenodo.24275704. Any change after the freeze is listed in `docs/deviations.md`. No result has been produced yet.
+The study design is `docs/preregistration.md` (version 1), with the outage coding rules in `docs/event_codebook.md` and the coding instruction in `docs/coding_prompt.md`. After three independent reviews it was frozen on Mon Nov 16, 2026 by commit d2a9a50, which adds `prereg_hashes.txt` with the SHA-256 of those three files and `src/cfo/factors.py`. The same four files are deposited on Zenodo: https://doi.org/10.5281/zenodo.24275704. Any change after the freeze is listed in `docs/deviations.md`. The count of the primary analysis is fixed in `docs/counts.md` (86 events). The test bed check of section 9 is in `testbed/RESULTS.md`. The simulator, the policies and the analysis are in `src/cfo/sim.py`, `src/cfo/analysis.py` and `src/cfo/run_sim.py`, tested on made-up events; no policy has been run on an outage event yet.
+
+Running the study: `python -m cfo.run_sim results --part primary` (then `grid`, `sensitivity`, `hours`).
 
 ## Data pipeline
 

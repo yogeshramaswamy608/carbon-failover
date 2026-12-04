@@ -68,3 +68,24 @@ What changed: two sensitivity runs are added to section 8. Neither replaces a pr
 Why: a few very long events could carry much of a carbon or exposure total, and one event rests on codes that the version 2 recode could not check. Both are named before any policy has been run, so neither can be steered by a result.
 
 Effect on the results: none on the primary analysis. Two more rows in the results, whatever they show.
+
+## Deviation 6, Thu Dec 3, 2026: a time-zone table, and the readings the simulator takes where sections 4 to 8 leave a choice
+
+Written with the simulator and its tests, before any policy has been run on an outage event.
+
+What changed:
+
+1. `dataset/region_tz.csv` is added: one IANA time zone per region of the region table, read from the metro in its `location_doc` column, which is copied beside it. Section 6's diurnal load runs on "the local hour of the home region", and the region table holds no time zone. No value of the region table changes.
+2. The simulator (`src/cfo/sim.py`) reads the model this way where the text leaves a choice:
+   a. "The nearest region" of the secondary scenarios (full headroom, or the only replica) is the home's candidate with the smallest added latency.
+   b. A destination in the impaired set has its own start from its own event-home instance (`instances_ruled.csv`), else the event start.
+   c. Recovery time is the minutes spent recovering into a destination, each failover counted and cut at the outage end. Unavailable minutes are those plus any minutes with no candidate left. SLO breach minutes are the unavailable minutes, as section 7 says.
+   d. The oracle forecast ranks candidates by their realized carbon over the rest of the window, which with a flat load is the realized mean intensity.
+   e. The "random-policy" stream starts afresh for each scenario run, so the same decisions draw the same numbers in every scenario.
+   f. The Hodges-Lehmann interval is the 95 percent percentile interval over the same 10,000 resamples that the comparison draws for its mean.
+   g. The restore and scale-up values of section 4 have no effect in the primary scenario, where every destination has a replica and full headroom; their sensitivity runs are run as registered and reported as having no effect.
+3. Three sensitivity runs of section 8 are not wired into `src/cfo/run_sim.py` yet: the ASSUMED factors at 11 and 820 gCO2eq/kWh (the carbon tables must be rebuilt from the raw generation files), and the minimum durations of 15 and 60 minutes (rule 3 must be re-applied to every instance). They are added before the primary run, or named in the results as not run. Day-only starts removed equals the primary run, since no kept instance has a drawn start.
+
+Why: each reading is the one the text implies, and writing it down before any outcome exists keeps a result from choosing it.
+
+Effect on the results: none yet; no policy has been run.
