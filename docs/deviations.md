@@ -102,7 +102,7 @@ What changed: the three sensitivity runs that deviation 6 named as not wired are
 
 Why: section 8 registers these runs, and deviation 6 promised them before the primary run.
 
-Effect on the results: three more rows of sensitivity runs, whatever they show. None replaces a primary result.
+Effect on the results: five more rows of sensitivity runs (minimum duration 15 and 60 minutes; the standard, 11 and 820 gCO2eq/kWh factor tables), whatever they show. None replaces a primary result. (Corrected Mon Dec 7, 2026: this line read "three more rows"; `results/sensitivity.json` holds five.)
 
 ## Deviation 8, Thu Dec 3, 2026: per-instance outcomes posted
 
