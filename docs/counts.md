@@ -44,7 +44,7 @@ The author coded scope and end of the 28 fresh reports (`dataset/author_sample_2
 
 The one difference: AWS report P3 (SimpleDB, Jun 13, 2014), where the author gave 2014-06-14T08:30Z and the coding left the end empty because the page prints no year. His code stands (section 3.1). The counts below do not change with it: P3 has no start, so it stays out at an earlier rule.
 
-## State after the codebook revision, the recode and the author's second check, Thu Nov 19, 2026 (not fixed: the Fable 5.2 verdict on the data and the revision comes first)
+## State after the codebook revision, the recode and the author's second check, Thu Nov 19, 2026 (not fixed: a review of the data and the revision by Fable 5.2 came first)
 
 Codebook version 2 and the recode of scope and end (`docs/deviations.md`, deviation 3), with the author's codes standing for his 30 reports. Report 79 keeps its version 1 codes (its Azure review was gone that day); P9 stays uncoded.
 
