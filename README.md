@@ -25,4 +25,6 @@ Code: Apache License 2.0 (`LICENSE`). The design documents in `docs/` and the da
 
 ## Assistance
 
-The author approved the data sources and the test bed, confirmed the primary values of the recovery model, the availability target and the visibility assumption against his production experience (Mon Nov 16, 2026), codes the blind sample of the outage coding, reads the results and the paper before submission, and is responsible for every claim. The author rewrote the manuscript line by line and approved every change to the main branch by merging its pull request. Claude models from Anthropic drafted the design and the text, wrote and ran the code and the test bed, and coded the outage events; `docs/ai_use.md` lists each use.
+The author approved the data sources and the test bed, confirmed the primary values of the recovery model, the availability target and the visibility assumption against his production experience (Mon Nov 16, 2026), codes the blind sample of the outage coding, reads the results and the paper before submission, and is responsible for every claim. The author rewrote the manuscript line by line and approved every change to the main branch by merging its pull request.
+
+**AI use.** Claude (Anthropic) drafted the design and the text, wrote and ran the code and the test bed, and coded the outage events; `docs/ai_use.md` lists each use.
